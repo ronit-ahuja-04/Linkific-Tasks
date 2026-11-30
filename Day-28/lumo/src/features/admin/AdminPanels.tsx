@@ -2,11 +2,21 @@ import { ShieldAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Guardian } from '../../components/characters';
-import { Button, ErrorPanel, Loading, TextAreaField, cardClasses } from '../../components/ui';
+import { errorMessage, useActivityQuery } from '../../app/api';
+import {
+  Button,
+  ErrorPanel,
+  Loading,
+  Pager,
+  SelectField,
+  TextAreaField,
+  cardClasses,
+} from '../../components/ui';
+import { showing } from '../../lib/pages';
 import {
   coursesInReview,
   listFlags,
-  recentActivity,
+  ACTIVITY_PAGE_SIZE,
   reviewFlag,
   type Flag,
 } from '../../lib/api/trust';
@@ -234,34 +244,81 @@ const ACTIONS: Record<string, string> = {
   review_flag: 'reviewed a report',
 };
 
-/** The audit log: who did what, newest first. */
+/** The audit log: who did what, newest first, filtered by kind of action and paged (Day 28). */
 export function ActivityPanel() {
-  const log = useAsync(() => recentActivity(), []);
-  if (log.status === 'loading') return <Loading label="Loading activity…" />;
-  if (log.status === 'error')
-    return (
-      <ErrorPanel title="Couldn’t load activity" message={log.error.message} onRetry={log.retry} />
-    );
-  if (log.data.length === 0)
-    return <p className={cardClasses('m-0 p-6 text-dusk')}>No activity yet.</p>;
+  const [action, setAction] = useState('');
+  const [page, setPage] = useState(1);
+  const log = useActivityQuery({ action, page }, { refetchOnMountOrArgChange: 30 });
+  const lastPage = Math.max(1, Math.ceil((log.currentData?.total ?? 0) / ACTIVITY_PAGE_SIZE));
+  const items = log.data?.items ?? [];
+
   return (
-    <ol className={cardClasses('m-0 flex list-none flex-col divide-y-2 divide-line p-0')}>
-      {log.data.map((e) => (
-        <li key={e.id} className="flex flex-wrap items-baseline gap-x-2 px-4 py-3">
-          <b>{e.actor?.display_name ?? 'Someone'}</b>
-          <span>{ACTIONS[e.action] ?? e.action}</span>
-          {e.action === 'set_role' && (
-            <span className="text-dusk">
-              ({String(e.details.from)} → {String(e.details.to)})
-            </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="w-full max-w-xs">
+          <SelectField
+            label="Show"
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Everything' },
+              ...Object.entries(ACTIONS).map(([value, label]) => ({
+                value,
+                label: label[0]!.toUpperCase() + label.slice(1),
+              })),
+            ]}
+          />
+        </div>
+        {log.data && (
+          <p role="status" className="m-0 text-sm font-bold text-dusk">
+            {showing(page, ACTIVITY_PAGE_SIZE, items.length, log.data.total, 'entry', 'entries')}
+          </p>
+        )}
+      </div>
+      {log.isLoading && <Loading label="Loading activity…" />}
+      {log.isError && (
+        <ErrorPanel
+          title="Couldn’t load activity"
+          message={errorMessage(log.error)}
+          onRetry={() => void log.refetch()}
+        />
+      )}
+      {log.data && items.length === 0 && (
+        <p className={cardClasses('m-0 p-6 text-dusk')}>
+          {action ? 'Nothing of that kind yet.' : 'No activity yet.'}
+        </p>
+      )}
+      {items.length > 0 && (
+        <ol
+          aria-busy={log.isFetching || undefined}
+          className={cardClasses(
+            `m-0 flex list-none flex-col divide-y-2 divide-line p-0 transition-opacity ${log.isFetching ? 'opacity-60' : ''}`,
           )}
-          {'title' in e.details && <span className="text-dusk">“{String(e.details.title)}”</span>}
-          {'status' in e.details && e.action === 'review_flag' && (
-            <span className="text-dusk">({String(e.details.status)})</span>
-          )}
-          <span className="ml-auto text-sm text-dusk">{when(e.created_at)}</span>
-        </li>
-      ))}
-    </ol>
+        >
+          {items.map((e) => (
+            <li key={e.id} className="flex flex-wrap items-baseline gap-x-2 px-4 py-3">
+              <b>{e.actor?.display_name ?? 'Someone'}</b>
+              <span>{ACTIONS[e.action] ?? e.action}</span>
+              {e.action === 'set_role' && (
+                <span className="text-dusk">
+                  ({String(e.details.from)} → {String(e.details.to)})
+                </span>
+              )}
+              {'title' in e.details && (
+                <span className="text-dusk">“{String(e.details.title)}”</span>
+              )}
+              {'status' in e.details && e.action === 'review_flag' && (
+                <span className="text-dusk">({String(e.details.status)})</span>
+              )}
+              <span className="ml-auto text-sm text-dusk">{when(e.created_at)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Pager page={page} lastPage={lastPage} onPage={setPage} label="Activity pages" />
+    </div>
   );
 }

@@ -28,6 +28,7 @@ import { useToast } from '../toast/useToast';
 import { LessonForm } from './LessonForm';
 import { KIND_BY_VALUE, formatDuration } from './options';
 import { useStudioAction } from './useStudioAction';
+import { toAppError } from '../../lib/errors';
 import { validateUnitTitle } from './validation';
 
 function moved<T>(items: T[], index: number, by: -1 | 1): T[] {
@@ -61,6 +62,47 @@ export function PathEditor({
   const [confirm, setConfirm] = useState<
     { kind: 'unit'; unit: StudioUnit } | { kind: 'lesson'; lesson: StudioLesson } | null
   >(null);
+
+  // Optimistic reordering: the new order shows at once and the server catches up. It's kept together with the data
+  // it was based on, so as soon as fresh data arrives (after a refresh) it's replaced by the real order.
+  const [shown, setShown] = useState<{ base: StudioUnit[]; units: StudioUnit[] } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const units = shown && shown.base === course.units ? shown.units : course.units;
+
+  function reorder(next: StudioUnit[], what: string, position: number, save: () => Promise<void>) {
+    setShown({ base: course.units, units: next });
+    setAnnouncement(`Moved “${what}” to position ${position}.`);
+    save().then(
+      () => void refresh(),
+      (error: unknown) => {
+        setShown(null); // back to the order the server has
+        setAnnouncement(`Couldn’t move “${what}”.`);
+        toast.error(`Couldn’t move “${what}”: ${toAppError(error).message}`);
+      },
+    );
+  }
+
+  function moveUnit(index: number, by: -1 | 1) {
+    const next = moved(units, index, by);
+    const unit = units[index]!;
+    reorder(next, unit.title, index + by + 1, () =>
+      reorderUnits(
+        course.id,
+        next.map((u) => u.id),
+      ),
+    );
+  }
+
+  function moveLesson(unit: StudioUnit, index: number, by: -1 | 1) {
+    const lessons = moved(unit.lessons, index, by);
+    const next = units.map((u) => (u.id === unit.id ? { ...u, lessons } : u));
+    reorder(next, unit.lessons[index]!.title, index + by + 1, () =>
+      reorderLessons(
+        unit.id,
+        lessons.map((l) => l.id),
+      ),
+    );
+  }
 
   async function addUnit(event: FormEvent) {
     event.preventDefault();
@@ -100,14 +142,17 @@ export function PathEditor({
         </p>
       </div>
 
-      {course.units.length === 0 && (
+      {units.length === 0 && (
         <p className={cardClasses('m-0 p-6 text-dusk')}>
           No units yet. Add the first one below (for example "Variables").
         </p>
       )}
 
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
-        {course.units.map((unit, ui) => (
+        {units.map((unit, ui) => (
           <li key={unit.id} className={cardClasses('flex flex-col gap-3 p-4 sm:p-5')}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night font-display font-bold text-glow">
@@ -153,14 +198,7 @@ export function PathEditor({
                       className={iconButton}
                       aria-label={`Move unit "${unit.title}" up`}
                       disabled={ui === 0 || busy !== null}
-                      onClick={() =>
-                        void run('reorder', () =>
-                          reorderUnits(
-                            course.id,
-                            moved(course.units, ui, -1).map((u) => u.id),
-                          ),
-                        )
-                      }
+                      onClick={() => moveUnit(ui, -1)}
                     >
                       <ArrowUp aria-hidden="true" className="h-5 w-5" />
                     </button>
@@ -168,15 +206,8 @@ export function PathEditor({
                       type="button"
                       className={iconButton}
                       aria-label={`Move unit "${unit.title}" down`}
-                      disabled={ui === course.units.length - 1 || busy !== null}
-                      onClick={() =>
-                        void run('reorder', () =>
-                          reorderUnits(
-                            course.id,
-                            moved(course.units, ui, 1).map((u) => u.id),
-                          ),
-                        )
-                      }
+                      disabled={ui === units.length - 1 || busy !== null}
+                      onClick={() => moveUnit(ui, 1)}
                     >
                       <ArrowDown aria-hidden="true" className="h-5 w-5" />
                     </button>
@@ -284,14 +315,7 @@ export function PathEditor({
                           className={iconButton}
                           aria-label={`Move lesson "${lesson.title}" up`}
                           disabled={li === 0 || busy !== null}
-                          onClick={() =>
-                            void run('reorder', () =>
-                              reorderLessons(
-                                unit.id,
-                                moved(unit.lessons, li, -1).map((l) => l.id),
-                              ),
-                            )
-                          }
+                          onClick={() => moveLesson(unit, li, -1)}
                         >
                           <ArrowUp aria-hidden="true" className="h-5 w-5" />
                         </button>
@@ -300,14 +324,7 @@ export function PathEditor({
                           className={iconButton}
                           aria-label={`Move lesson "${lesson.title}" down`}
                           disabled={li === unit.lessons.length - 1 || busy !== null}
-                          onClick={() =>
-                            void run('reorder', () =>
-                              reorderLessons(
-                                unit.id,
-                                moved(unit.lessons, li, 1).map((l) => l.id),
-                              ),
-                            )
-                          }
+                          onClick={() => moveLesson(unit, li, 1)}
                         >
                           <ArrowDown aria-hidden="true" className="h-5 w-5" />
                         </button>

@@ -207,6 +207,20 @@ export function MapPage() {
           </span>
         </div>
       </header>
+      {ready?.map.cover_url && (
+        <div className="relative mx-auto mb-4 max-w-xl animate-enter overflow-hidden rounded-[var(--radius-panel)]">
+          <img
+            src={ready.map.cover_url}
+            alt=""
+            decoding="async"
+            className="aspect-[16/6] w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-night to-transparent"
+          />
+        </div>
+      )}
 
       {data.status === 'loading' && <Loading label="Lighting the map…" />}
       {data.status === 'error' && (

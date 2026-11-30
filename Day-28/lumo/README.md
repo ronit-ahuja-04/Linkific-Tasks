@@ -123,6 +123,12 @@ The browser holds only the public anon key and the signed-in user's token; **Pos
 - **Certificates are earned, never typed in:** `claim_certificate()` checks that every visible lesson was finished, and `verify_certificate()` (public) returns only the name, island, date and lesson count. **Reports** go through `report_content()` (signed in, a known category, at most 20 a day); learners can't read the queue, instructors see reports on their own courses, and only admins close them with `review_flag()`, which is audit-logged.
 - **AI content is never shown unreviewed:** drafted units are unpublished, which hides them and their lessons and questions from learners (row-level policies, and the review function skips them), and `publish_unit()` refuses while any answer key is unchecked. The AI key lives only in the worker's `.env.worker`, never in the browser.
 
+## Optimistic studio, admin lists, responsive checks (Day 28)
+
+- **Optimistic reordering:** moving a unit or lesson shows at once and is announced to screen readers ("Moved “First check” to position 1"). The server catches up in the background; if it refuses, the order snaps back with a message. The optimistic order is tied to the data it was based on, so fresh data replaces it automatically.
+- **Admin people list:** search by name or handle, filter by role, sort by name, newest or most Light, 10 per page with an exact count. **Activity log:** filter by kind of action, 10 per page. Both use RTK Query, and changing a role invalidates the cached people and activity pages so both show it at once. A shared `Pager` serves Explore, People and Activity.
+- **Responsive:** the accessibility suite checks every page at phone (375 px) **and tablet (768 px)** width for sideways scrolling, and scans the open notification panel and the new studio editors.
+
 ## Cover images and lesson notes (Day 28)
 
 - **Cover images:** in the course editor, choose or drag in a PNG, JPEG or WebP. The browser crops it to 16:9, shrinks it to at most 1280×720 and re-encodes it as WebP, so a several-MB photo becomes about 100 KB. It **previews instantly** while a progress bar tracks the upload. The file goes into the course's own folder in the private bucket; the database refuses a path in another course's folder. Explore shows covers through signed links, one batched request per page. Replacing or removing a cover deletes the old file.
@@ -156,9 +162,9 @@ The bell (**Alerts** in the learner tab bar, **Notifications** in the staff side
 ## Tests and quality (M6)
 
 ```bash
-npm test                 # unit + component tests (Vitest, 52 tests)
-npm run db:test          # pgTAP: the security rules above, inside the real database (125 tests)
-npm run e2e              # Playwright: journeys, password reset, 404 + accessibility on every page (22 tests, about 1.5 minutes)
+npm test                 # unit + component tests (Vitest, 66 tests)
+npm run db:test          # pgTAP: the security rules above, inside the real database (146 tests)
+npm run e2e              # Playwright: journeys, notifications, Explore, admin, password reset, 404 + accessibility (29 tests, about 3 minutes)
 LUMO_E2E_WORKER=1 npm run e2e   # also has Wisp draft a unit end to end (needs npm run worker)
 npm run build && npm run lighthouse   # Lighthouse scores for the production build
 npm run typecheck && npm run lint && npm run format:check

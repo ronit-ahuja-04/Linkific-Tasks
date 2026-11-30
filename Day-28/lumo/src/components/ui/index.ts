@@ -5,3 +5,4 @@ export { buttonClasses, cardClasses, type ButtonVariant, type ButtonSize } from 
 export { Dialog, ConfirmDialog } from './Dialog';
 export { SelectField, TextAreaField } from './FormControls';
 export { Skeleton, CardSkeletons } from './Skeleton';
+export { Pager } from './Pager';
