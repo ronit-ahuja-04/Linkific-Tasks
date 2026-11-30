@@ -14,6 +14,7 @@ import {
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  errorMessage,
   useClearNotificationMutation,
   useMarkNotificationsReadMutation,
   useNotificationsQuery,
@@ -21,7 +22,6 @@ import {
 import { useAppSelector } from '../../app/hooks';
 import { Wisp } from '../../components/characters';
 import { Button, Dialog, ErrorPanel, Skeleton } from '../../components/ui';
-import { toAppError } from '../../lib/errors';
 import { timeAgo } from '../../lib/time';
 import type { AppNotification, NotificationKind } from '../../lib/types';
 
@@ -123,7 +123,7 @@ function NotificationList({ userId, onNavigate }: { userId: string; onNavigate: 
     return (
       <ErrorPanel
         title="Couldn’t load your notifications"
-        message={toAppError(query.error).message}
+        message={errorMessage(query.error)}
         onRetry={() => void query.refetch()}
       />
     );

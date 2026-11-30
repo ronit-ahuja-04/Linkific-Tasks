@@ -93,7 +93,7 @@ begin
 end;
 $$;
 
--- Three more live islands (owned by the admin), so Explore's search and filters have something to find.
+-- More live islands (owned by the admin), so Explore's search, filters, sorting and pages have something to find.
 do $$
 declare
   v_admin uuid := 'a0000000-0000-4000-8000-000000000004';
@@ -116,7 +116,52 @@ begin
        'Budgets, interest and why small amounts grow, explained with treasure maps.',
        'Where money goes', 'Needs, wants and the 50/30/20 split.',
        'In a 50/30/20 budget, what is the 20 for?', '["Rent", "Fun", "Saving and paying off debt"]', 2,
-       'The 20% goes to the future you: savings and paying off debt.', '50/30/20 budget')
+       'The 20% goes to the future you: savings and paying off debt.', '50/30/20 budget'),
+      ('c0000000-0000-4000-8000-000000000006'::uuid, 'spanish-first-words', 'Spanish First Words', 'Hola Harbour', 'nova', 'languages', 'beginner',
+       'Greetings, thanks and goodbyes, one friendly word at a time.',
+       'Greetings', 'Hello, thank you and goodbye.',
+       'How do you say “thank you” in Spanish?', '["Gracias", "Por favor", "De nada"]', 0,
+       'Gracias means thank you; por favor is please, and de nada is you’re welcome.', 'spanish greetings'),
+      ('c0000000-0000-4000-8000-000000000007'::uuid, 'sleep-and-memory', 'Sleep and Memory', 'Dream Dunes', 'mystery', 'mind', 'beginner',
+       'Why a good night’s sleep is the best study session you never notice.',
+       'Why sleep helps', 'Sleep files the day away.',
+       'When does your brain strengthen the day’s new memories most?', '["During sleep", "Only while studying", "Never after the day ends"]', 0,
+       'During sleep, especially deep sleep, the brain replays and strengthens what you learned.', 'sleep consolidation'),
+      ('c0000000-0000-4000-8000-000000000008'::uuid, 'sql-basics', 'SQL Basics', 'Query Quay', 'byte', 'code', 'intermediate',
+       'Ask a database questions with SELECT, FROM and WHERE.',
+       'Choosing rows', 'SELECT, FROM and WHERE.',
+       'Which clause keeps only the rows that match a condition?', '["WHERE", "ORDER BY", "SELECT"]', 0,
+       'WHERE filters rows; ORDER BY only sorts them, and SELECT picks columns.', 'sql where'),
+      ('c0000000-0000-4000-8000-000000000009'::uuid, 'typography-basics', 'Typography Basics', 'Serif Shoals', 'mystery', 'design', 'beginner',
+       'Size, spacing and line length: the quiet rules of readable text.',
+       'Readable text', 'Size, line length and spacing.',
+       'About how many characters per line read most comfortably?', '["20", "45 to 75", "150"]', 1,
+       'Lines of roughly 45 to 75 characters are easiest to read; much longer lines tire the eye.', 'line length'),
+      ('c0000000-0000-4000-8000-000000000010'::uuid, 'saving-and-interest', 'Saving and Interest', 'Compound Cove', 'byte', 'money', 'intermediate',
+       'Why money left to grow earns interest on its interest.',
+       'Interest on interest', 'Why savings grow faster over time.',
+       '₹1,000 earns 10% compound interest a year. What is it worth after 2 years?', '["₹1,200", "₹1,210", "₹1,100"]', 1,
+       'Year one makes it ₹1,100. Year two adds 10% of ₹1,100, which is ₹110, so ₹1,210.', 'compound interest'),
+      ('c0000000-0000-4000-8000-000000000011'::uuid, 'averages-that-mislead', 'Averages That Mislead', 'Median Marsh', 'nova', 'data', 'intermediate',
+       'Mean, median and the one big number that skews them.',
+       'Mean vs median', 'When the average lies.',
+       'Incomes of 10, 12, 14 and 200: which best describes a typical person?', '["The mean", "The median", "The largest value"]', 1,
+       'One huge value drags the mean up to 59; the median, 13, stays typical.', 'mean vs median'),
+      ('c0000000-0000-4000-8000-000000000012'::uuid, 'focus-habits', 'Focus Habits', 'Pomodoro Point', 'mystery', 'mind', 'beginner',
+       'Short sprints of focus, short rests, and how to protect them.',
+       'Work in sprints', 'Short focus, short rest.',
+       'How long is a classic Pomodoro focus sprint?', '["5 minutes", "25 minutes", "2 hours"]', 1,
+       'A classic Pomodoro is 25 minutes of focus followed by a 5-minute break.', 'pomodoro'),
+      ('c0000000-0000-4000-8000-000000000013'::uuid, 'french-numbers', 'French Numbers', 'Bonjour Bay', 'nova', 'languages', 'beginner',
+       'Count from un to dix, then into the market.',
+       'Counting to ten', 'Un, deux, trois…',
+       'What is “trois” in English?', '["Two", "Three", "Four"]', 1,
+       'Un, deux, trois: one, two, three.', 'french numbers'),
+      ('c0000000-0000-4000-8000-000000000014'::uuid, 'git-essentials', 'Git Essentials', 'Commit Crags', 'byte', 'code', 'advanced',
+       'Stage, commit and push: saving snapshots of your work safely.',
+       'Saving snapshots', 'Stage, commit, push.',
+       'Which command records your staged changes in the history?', '["git add", "git commit", "git push"]', 1,
+       'git add stages changes, git commit records the snapshot, and git push sends it to a remote.', 'git commit')
     ) as t(id, slug, title, island, guardian, topic, level, summary, unit_title, unit_summary, prompt, options, correct, explanation, concept)
   loop
     insert into public.courses (id, slug, title, island_name, guardian, topic, level, summary, owner_id, status)
@@ -135,6 +180,10 @@ begin
   end loop;
 end;
 $$;
+
+-- Spread the islands' creation dates, so "Newest first" has a real order.
+update public.courses set created_at = now() - ((15 - right(id::text, 2)::int) * interval '1 day')
+where id::text like 'c0000000-0000-4000-8000-0000000000%';
 
 -- The demo accounts skip the first-run setup chat (new sign-ups see it).
 update public.profiles set onboarded_at = now() where onboarded_at is null;

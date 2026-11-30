@@ -96,3 +96,86 @@ export async function searchCourses({
   if (error) throw toAppError(error);
   return data as Course[];
 }
+
+export type ExploreSort = 'az' | 'newest' | 'updated';
+export type ExploreShow = 'all' | 'mine' | 'new';
+export const EXPLORE_PAGE_SIZE = 6;
+
+export interface ExploreQuery extends CourseSearch {
+  guardian?: Course['guardian'] | '';
+  sort?: ExploreSort;
+  /** 1-based. */
+  page?: number;
+  /** For "My islands" / "New to me": the islands this person has started. */
+  show?: ExploreShow;
+  startedIds?: string[];
+}
+
+export interface ExplorePage {
+  items: Course[];
+  /** Matches across all pages (from the database's exact count). */
+  total: number;
+}
+
+const SORTS: Record<ExploreSort, { column: string; ascending: boolean }> = {
+  az: { column: 'island_name', ascending: true },
+  newest: { column: 'created_at', ascending: false },
+  updated: { column: 'updated_at', ascending: false },
+};
+
+/**
+ * Explore (Day 28): search, four filters, three sort orders and pages, all done by the database, which also
+ * returns the exact number of matches so the page can say "7–12 of 13".
+ */
+export async function exploreCourses({
+  q = '',
+  topic = '',
+  level = '',
+  guardian = '',
+  sort = 'az',
+  page = 1,
+  show = 'all',
+  startedIds = [],
+}: ExploreQuery): Promise<ExplorePage> {
+  if (show === 'mine' && startedIds.length === 0) return { items: [], total: 0 };
+  let query = supabase()
+    .from('courses')
+    .select(COURSE_COLUMNS, { count: 'exact' })
+    .eq('status', 'live')
+    .is('deleted_at', null);
+  const pattern = searchPattern(q);
+  if (pattern) {
+    query = query.or(
+      `title.ilike.${pattern},island_name.ilike.${pattern},summary.ilike.${pattern}`,
+    );
+  }
+  if (topic) query = query.eq('topic', topic);
+  if (level) query = query.eq('level', level);
+  if (guardian) query = query.eq('guardian', guardian);
+  if (show === 'mine') query = query.in('id', startedIds);
+  if (show === 'new' && startedIds.length)
+    query = query.not('id', 'in', `(${startedIds.join(',')})`);
+  const { column, ascending } = SORTS[sort];
+  const from = (Math.max(1, page) - 1) * EXPLORE_PAGE_SIZE;
+  const { data, error, count } = await query
+    .order(column, { ascending })
+    .order('id', { ascending: true }) // a stable order, so no island appears on two pages
+    .range(from, from + EXPLORE_PAGE_SIZE - 1);
+  // A page past the end (an old link, or results that shrank) isn't an error: it's an empty page. Report the real
+  // total so the page can move back to the last one that exists.
+  if (error?.code === 'PGRST103') {
+    const { total } = await exploreCourses({
+      q,
+      topic,
+      level,
+      guardian,
+      sort,
+      page: 1,
+      show,
+      startedIds,
+    });
+    return { items: [], total };
+  }
+  if (error) throw toAppError(error);
+  return { items: data as Course[], total: count ?? 0 };
+}

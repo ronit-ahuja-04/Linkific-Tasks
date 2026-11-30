@@ -123,6 +123,15 @@ The browser holds only the public anon key and the signed-in user's token; **Pos
 - **Certificates are earned, never typed in:** `claim_certificate()` checks that every visible lesson was finished, and `verify_certificate()` (public) returns only the name, island, date and lesson count. **Reports** go through `report_content()` (signed in, a known category, at most 20 a day); learners can't read the queue, instructors see reports on their own courses, and only admins close them with `review_flag()`, which is audit-logged.
 - **AI content is never shown unreviewed:** drafted units are unpublished, which hides them and their lessons and questions from learners (row-level policies, and the review function skips them), and `publish_unit()` refuses while any answer key is unchecked. The AI key lives only in the worker's `.env.worker`, never in the browser.
 
+## Explore: filters, sorting and pages (Day 28)
+
+- **Search** words, plus four filters: **topic**, **level**, **guardian** and **Show** (all islands, _My islands_, or _New to me_). There are **three sort orders**: A to Z, newest first and recently updated.
+- **Pages of 6, done by the database** (`range` plus an exact count): "Showing 7–12 of 13 islands", numbered pages with gaps, Previous and Next. A new filter starts again at page 1, and a page past the end (an old link) lands on the last real page.
+- **Everything lives in the URL**, so any view can be shared or bookmarked and Back works.
+- **Cached per view with RTK Query:** going back is instant, the next page is fetched ahead of time, and while a new view loads the last results stay on screen, dimmed. Page decisions use only the current view's results, never the previous one's.
+- **Remembered:** the chosen sort, and the Me page's **Calmer motion** switch (animations off even when the device hasn't asked) are saved on the device, and anything unreadable falls back to the defaults.
+- The seed now has 13 live islands across all 6 topics, 3 levels and 3 guardians, so the filters and pages have real work to do.
+
 ## Notification centre (Day 28)
 
 The bell (**Alerts** in the learner tab bar, **Notifications** in the staff sidebar) shows an unread badge and opens the latest 30.

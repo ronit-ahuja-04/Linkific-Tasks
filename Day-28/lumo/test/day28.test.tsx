@@ -84,3 +84,18 @@ describe('timeAgo', () => {
     expect(timeAgo('2026-11-09T12:00:00Z', now)).toBe('3 weeks ago');
   });
 });
+
+describe('saved preferences', () => {
+  it('come back after a reload, and anything unreadable falls back to defaults', async () => {
+    const { loadPrefs, savePrefs, defaultPrefs } = await import('../src/features/prefs/prefsSlice');
+    savePrefs({ exploreSort: 'newest', motion: 'reduce' });
+    expect(loadPrefs()).toEqual({ exploreSort: 'newest', motion: 'reduce' });
+    localStorage.setItem(
+      'lumo:prefs:v1',
+      JSON.stringify({ exploreSort: 'drop table', motion: '<script>' }),
+    );
+    expect(loadPrefs()).toEqual(defaultPrefs);
+    localStorage.setItem('lumo:prefs:v1', '{not json');
+    expect(loadPrefs()).toEqual(defaultPrefs);
+  });
+});
