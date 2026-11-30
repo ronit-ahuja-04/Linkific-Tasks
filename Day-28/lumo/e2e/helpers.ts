@@ -125,3 +125,29 @@ export async function removeCourseMedia(courseIds: string[]) {
     if (!res.ok) throw new Error(`Could not remove the files of ${id} (${res.status})`);
   }
 }
+
+/** A ready-to-use learner (onboarded, on Code Reef), made directly in the local database. Delete with removeUser. */
+export function createLearner(handle: string, name: string): { id: string; email: string } {
+  const email = `e2e-${handle}@lumo.local`;
+  const id = sql(`with u as (
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token,
+    email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', '${email}',
+    extensions.crypt('${PASSWORD}', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}',
+    jsonb_build_object('handle', '${handle}', 'display_name', '${name}', 'timezone', 'Asia/Kolkata'),
+    now(), now(), '', '', '', '')
+  returning id
+), i as (
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  select gen_random_uuid(), id, id::text, jsonb_build_object('sub', id::text, 'email', '${email}'), 'email', now(), now(), now() from u
+)
+select id from u;`);
+  sql(`update public.profiles set onboarded_at = now() where id = '${id}';
+insert into public.enrollments (user_id, course_id) values ('${id}', '${CODE_REEF.id}') on conflict do nothing;`);
+  return { id, email };
+}
+
+export function removeUser(email: string) {
+  sql(`delete from auth.users where email = '${email}'`);
+}

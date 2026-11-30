@@ -183,3 +183,24 @@ export interface ReviewGrade extends Grade {
   next_due_at: string;
   light_awarded: number;
 }
+
+/** Day 28: written by database triggers, one per person; only `read_at` changes from the browser. */
+export type NotificationKind =
+  | 'report_reviewed'
+  | 'report_filed'
+  | 'draft_ready'
+  | 'draft_failed'
+  | 'course_in_review'
+  | 'course_live'
+  | 'course_returned'
+  | 'certificate';
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+}

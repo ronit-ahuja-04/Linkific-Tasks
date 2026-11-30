@@ -41,7 +41,9 @@ export function Button({
       {...rest}
     >
       {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : leftIcon}
-      <span>{loading && loadingText ? loadingText : children}</span>
+      <span className="inline-flex items-center gap-2">
+        {loading && loadingText ? loadingText : children}
+      </span>
     </button>
   );
 }
