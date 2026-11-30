@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { api } from './app/api';
 import { useAppDispatch } from './app/hooks';
 import { Wisp } from './components/characters';
 import { profileLoaded, restoreSession } from './features/auth/authSlice';
@@ -31,6 +32,8 @@ function Session() {
     return onAuthChange((session) => {
       if (!session) {
         dispatch(profileLoaded(null));
+        // Signed out: drop every cached response, so the next account never sees the last one's data.
+        dispatch(api.util.resetApiState());
         return;
       }
       loadProfile(session.user.id).then(

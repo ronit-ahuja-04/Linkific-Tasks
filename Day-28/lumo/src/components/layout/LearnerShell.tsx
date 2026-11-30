@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Compass, Map, UserRound } from 'lucide-react';
 import { Navigate, NavLink, Outlet } from 'react-router-dom';
 import { useAppSelector } from '../../app/hooks';
+import { NotificationCenter } from '../../features/notifications/NotificationCenter';
 import { PageTransition, RouteLoading } from '../motion/Motion';
 
 const TABS = [
@@ -26,7 +27,7 @@ export function LearnerShell() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t-2 border-line bg-white md:static md:flex md:w-56 md:flex-col md:gap-1 md:border-t-0 md:border-r-2 md:p-4"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t-2 border-line bg-white md:static md:flex md:w-56 md:flex-col md:gap-1 md:border-t-0 md:border-r-2 md:p-4"
       >
         <span className="hidden px-3 pb-4 font-display text-3xl font-bold text-glow-deep md:block">
           lumo
@@ -46,6 +47,7 @@ export function LearnerShell() {
             {label}
           </NavLink>
         ))}
+        <NotificationCenter look="learner" />
       </nav>
     </div>
   );

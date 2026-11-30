@@ -3,6 +3,7 @@ import { BookOpen, LogOut, Map, ShieldCheck } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { signOut } from '../../features/auth/authSlice';
+import { NotificationCenter } from '../../features/notifications/NotificationCenter';
 import { PageTransition, RouteLoading } from '../motion/Motion';
 
 /** Instructor and admin web tools: a sidebar (stacks above the page on a phone) and the page. */
@@ -41,6 +42,7 @@ export function StaffShell() {
               {label}
             </NavLink>
           ))}
+          <NotificationCenter look="staff" />
         </nav>
         <div className="mt-auto flex items-center justify-between gap-2 rounded-2xl bg-night-2 p-3">
           <span className="flex flex-col">

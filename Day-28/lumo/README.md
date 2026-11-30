@@ -123,6 +123,15 @@ The browser holds only the public anon key and the signed-in user's token; **Pos
 - **Certificates are earned, never typed in:** `claim_certificate()` checks that every visible lesson was finished, and `verify_certificate()` (public) returns only the name, island, date and lesson count. **Reports** go through `report_content()` (signed in, a known category, at most 20 a day); learners can't read the queue, instructors see reports on their own courses, and only admins close them with `review_flag()`, which is audit-logged.
 - **AI content is never shown unreviewed:** drafted units are unpublished, which hides them and their lessons and questions from learners (row-level policies, and the review function skips them), and `publish_unit()` refuses while any answer key is unchecked. The AI key lives only in the worker's `.env.worker`, never in the browser.
 
+## Notification centre (Day 28)
+
+The bell (**Alerts** in the learner tab bar, **Notifications** in the staff sidebar) shows an unread badge and opens the latest 30.
+
+- **Written by the database, never by the browser.** Triggers create a notification when a report is filed (for the admins and the course owner) or reviewed (for the reporter, with the admin's note and a link to the lesson). They also fire when Wisp finishes or fails a draft (for whoever asked), when a course goes to review, goes live or is sent back, and when a certificate is earned. People can read, mark read and clear only their own; only `read_at` can change from the browser.
+- **Live:** new rows arrive over Realtime, with a toast. Once the channel connects it checks the list once more, so nothing written between the first load and the subscription is missed. Queries also refetch after a lost connection.
+- **RTK Query** (`src/app/api.ts`) caches the list once for every component, and marks read or clears **optimistically**: the screen changes at once and rolls back with a message if the server refuses. Signing out drops the whole cache.
+- **New tables start with no privileges**, locally as on the hosted project, so every migration must state its own grants. `08_privileges` checks this.
+
 ## Screens, motion and notifications
 
 - **Every state has a screen.** A branded boot screen matches the HTML shell, so there's no flash. Pages download behind a thin glowing bar while the sidebar or tab bar stays put, and Wisp appears only if a load takes longer than 0.4 s. The **404** is an island lost in the fog with a way home, and a crash shows **"Gloom got into the gears"** with Reload, instead of a blank page.

@@ -1,6 +1,6 @@
 -- Table privileges are explicit (M6): the same locally and on the hosted project, and no broader than RLS needs.
 begin;
-select plan(7);
+select plan(8);
 
 select is(
   (select count(*) from pg_tables where schemaname = 'public' and not rowsecurity), 0::bigint,
@@ -40,6 +40,15 @@ select ok(
   has_table_privilege('service_role', 'public.generation_jobs', 'update')
   and has_table_privilege('service_role', 'public.units', 'insert'),
   'the content worker (service role) can save drafts and job progress'
+);
+
+select is(
+  (select count(*) from pg_default_acl d join pg_namespace n on n.oid = d.defaclnamespace
+   where n.nspname = 'public' and d.defaclobjtype = 'r'
+     and d.defaclrole = (select oid from pg_roles where rolname = 'postgres') -- the owner of every Lumo table
+     and exists (select 1 from aclexplode(d.defaclacl) a join pg_roles r on r.oid = a.grantee
+                 where r.rolname in ('anon', 'authenticated'))),
+  0::bigint, 'new tables start with no privileges for visitors or users, locally as on the hosted project'
 );
 
 select * from finish();
