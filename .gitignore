@@ -33,3 +33,6 @@ yarn-error.log*
 
 # Example env files hold variable names only, so they belong in the repo.
 !.env.example
+
+# Cloud bootstrap SQL (contains an email address)
+lumo-cloud.sql
