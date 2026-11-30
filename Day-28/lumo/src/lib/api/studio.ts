@@ -1,5 +1,6 @@
 import { AppError, toAppError } from '../errors';
 import { supabase } from '../supabase';
+import { removeFile, uploadWithProgress } from './storage';
 import type {
   Course,
   CourseStatus,
@@ -19,9 +20,9 @@ import type {
  */
 
 const COURSE_COLUMNS =
-  'id, slug, title, island_name, guardian, topic, level, summary, owner_id, status, version, ai_generated, updated_at';
+  'id, slug, title, island_name, guardian, topic, level, summary, owner_id, status, version, ai_generated, updated_at, cover_path';
 const LESSON_COLUMNS =
-  'id, unit_id, position, kind, title, summary, duration_seconds, xp, video_path, captions_path, transcript, deleted_at';
+  'id, unit_id, position, kind, title, summary, duration_seconds, xp, video_path, captions_path, transcript, notes, deleted_at';
 
 export interface CourseInput {
   title: string;
@@ -175,6 +176,7 @@ export async function updateLesson(
     video_path?: string | null;
     captions_path?: string | null;
     transcript?: string | null;
+    notes?: string;
   },
 ): Promise<void> {
   const { error } = await supabase().from('lessons').update(input).eq('id', id);
@@ -339,4 +341,37 @@ export function watchJobs(courseId: string, onChange: (job: GenerationJob) => vo
   return () => {
     void client.removeChannel(channel);
   };
+}
+
+/**
+ * Upload a prepared cover (see lib/image.ts) to the course's own folder, point the course at it, then remove the
+ * old one. Storage RLS lets only the course's editors do this.
+ */
+export async function uploadCover(
+  courseId: string,
+  file: File,
+  previous: string | null,
+  onProgress: (fraction: number) => void,
+): Promise<string> {
+  const path = `${courseId}/cover/${crypto.randomUUID()}.webp`;
+  await uploadWithProgress('course-media', path, file, onProgress);
+  const { error } = await supabase()
+    .from('courses')
+    .update({ cover_path: path })
+    .eq('id', courseId);
+  if (error) {
+    await removeFile('course-media', path).catch(() => {});
+    throw toAppError(error);
+  }
+  if (previous) await removeFile('course-media', previous).catch(() => {});
+  return path;
+}
+
+export async function removeCover(courseId: string, path: string): Promise<void> {
+  const { error } = await supabase()
+    .from('courses')
+    .update({ cover_path: null })
+    .eq('id', courseId);
+  if (error) throw toAppError(error);
+  await removeFile('course-media', path).catch(() => {});
 }

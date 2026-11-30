@@ -15,6 +15,7 @@ import type { QuestionWithKey } from '../../lib/types';
 import { useAsync } from '../../lib/useAsync';
 import { useToast } from '../toast/useToast';
 import { LessonForm } from './LessonForm';
+import { NotesPanel } from './NotesPanel';
 import { KIND_BY_VALUE } from './options';
 import { QuestionForm } from './QuestionForm';
 import { questionInputFrom } from './questionInput';
@@ -115,6 +116,16 @@ export function LessonEditorPage() {
           }}
         />
       </section>
+
+      <NotesPanel
+        key={lesson.id}
+        initial={lesson.notes}
+        onSave={async (notes) => {
+          await updateLesson(lesson.id, { notes });
+          toast.success('Notes saved.');
+          await refresh();
+        }}
+      />
 
       {lesson.kind === 'video' && (
         <VideoPanel

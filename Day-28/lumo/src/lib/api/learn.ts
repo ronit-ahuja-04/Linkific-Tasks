@@ -24,6 +24,8 @@ export interface PlayableLesson {
   kind: LessonKind;
   xp: number;
   transcript: string | null;
+  /** Key notes (Markdown subset), shown under the video. */
+  notes: string;
   videoUrl: string | null;
   captionsUrl: string | null;
   course: { id: string; slug: string; island_name: string; guardian: 'byte' | 'nova' | 'mystery' };
@@ -39,7 +41,7 @@ export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
   const { data, error } = await supabase()
     .from('lessons')
     .select(
-      `id, title, summary, kind, xp, transcript, video_path, captions_path, position, unit_id,
+      `id, title, summary, notes, kind, xp, transcript, video_path, captions_path, position, unit_id,
        questions(${Q_COLUMNS}),
        units(id, position, course_id, courses(id, slug, island_name, guardian),
              lessons(id, position, kind, questions(${Q_COLUMNS})))`,
@@ -53,6 +55,7 @@ export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
     id: string;
     title: string;
     summary: string;
+    notes: string;
     kind: LessonKind;
     xp: number;
     transcript: string | null;
@@ -94,6 +97,7 @@ export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
     kind: raw.kind,
     xp: raw.xp,
     transcript: raw.transcript,
+    notes: raw.notes ?? '',
     videoUrl,
     captionsUrl,
     course: raw.units.courses,

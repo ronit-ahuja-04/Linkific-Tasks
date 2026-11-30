@@ -290,9 +290,20 @@ export function ExplorePage() {
               {items.map((course, i) => (
                 <li
                   key={course.id}
-                  className={cardClasses('stagger lift flex animate-enter flex-col gap-3 p-5')}
+                  className={cardClasses(
+                    'stagger lift flex animate-enter flex-col gap-3 overflow-hidden p-5',
+                  )}
                   style={{ '--i': i } as CSSProperties}
                 >
+                  {course.cover_url && (
+                    <img
+                      src={course.cover_url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="-mx-5 -mt-5 mb-1 aspect-video w-[calc(100%+2.5rem)] max-w-none bg-night object-cover"
+                    />
+                  )}
                   <div className="flex items-center gap-3">
                     <Guardian guardian={course.guardian} size={56} decorative />
                     <div className="flex flex-col">

@@ -36,6 +36,10 @@ export interface Course {
   version: number;
   ai_generated: boolean;
   updated_at: string;
+  /** Cover image in the course-media bucket (Day 28). */
+  cover_path: string | null;
+  /** A short-lived signed link to the cover, filled in where covers are shown. */
+  cover_url?: string | null;
 }
 
 export interface Lesson {
@@ -72,6 +76,8 @@ export interface StudioLesson extends Lesson {
   /** WebVTT captions for the video, next to it in the course-media bucket. */
   captions_path: string | null;
   transcript: string | null;
+  /** Key notes, in Lumo's small Markdown subset (Day 28). */
+  notes: string;
   deleted_at: string | null;
   question_count: number;
   /** Questions whose answer key no person has checked yet (AI drafts). */

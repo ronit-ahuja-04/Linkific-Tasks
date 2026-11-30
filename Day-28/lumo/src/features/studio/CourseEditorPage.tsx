@@ -17,6 +17,7 @@ import type { CourseStatus, StudioCourse } from '../../lib/types';
 import { useAsync } from '../../lib/useAsync';
 import { useToast } from '../toast/useToast';
 import { CourseForm } from './CourseForm';
+import { CoverPicker } from './CoverPicker';
 import { JobsPanel } from './JobsPanel';
 import { LEVELS, STATUS, TOPICS } from './options';
 import { PathEditor } from './PathEditor';
@@ -214,7 +215,10 @@ export function CourseEditorPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         <PathEditor course={course} refresh={refresh} />
-        <JobsPanel courseId={course.id} onDrafted={() => void refresh()} />
+        <div className="flex flex-col gap-6">
+          <CoverPicker course={course} onChanged={refresh} />
+          <JobsPanel courseId={course.id} onDrafted={() => void refresh()} />
+        </div>
       </div>
 
       <Dialog open={editing} onClose={() => setEditing(false)} title="Course details" wide>
