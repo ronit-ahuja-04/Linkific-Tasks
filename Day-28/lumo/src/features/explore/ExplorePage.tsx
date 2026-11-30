@@ -1,10 +1,17 @@
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorMessage, useExploreQuery, useStartedIslandsQuery } from '../../app/api';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { Guardian, Wisp } from '../../components/characters';
-import { CardSkeletons, ErrorPanel, Field, SelectField, cardClasses } from '../../components/ui';
+import {
+  CardSkeletons,
+  ErrorPanel,
+  Field,
+  Pager,
+  SelectField,
+  cardClasses,
+} from '../../components/ui';
 import {
   EXPLORE_PAGE_SIZE,
   type ExploreQuery,
@@ -43,18 +50,6 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => window.clearTimeout(timer);
   }, [value, ms]);
   return debounced;
-}
-
-/** Page numbers with gaps: 1 … 4 5 6 … 12. */
-function pageList(current: number, last: number): (number | 'gap')[] {
-  const pages = new Set([1, last, current - 1, current, current + 1]);
-  const sorted = [...pages].filter((p) => p >= 1 && p <= last).sort((a, b) => a - b);
-  const out: (number | 'gap')[] = [];
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - sorted[i - 1]! > 1) out.push('gap');
-    out.push(p);
-  });
-  return out;
 }
 
 /**
@@ -325,51 +320,7 @@ export function ExplorePage() {
               ))}
             </ul>
           )}
-          {lastPage > 1 && (
-            <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => goTo(page - 1)}
-                disabled={page <= 1}
-                className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 font-extrabold text-violet-ink hover:bg-violet-soft disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-                <span className="sr-only sm:not-sr-only">Previous</span>
-              </button>
-              {pageList(page, lastPage).map((p, i) =>
-                p === 'gap' ? (
-                  <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-dusk">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => goTo(p)}
-                    aria-label={`Page ${p}`}
-                    aria-current={p === page ? 'page' : undefined}
-                    className={[
-                      'min-h-11 min-w-11 rounded-xl font-extrabold transition-colors',
-                      p === page
-                        ? 'bg-violet text-white'
-                        : 'text-ink hover:bg-violet-soft hover:text-violet-ink',
-                    ].join(' ')}
-                  >
-                    {p}
-                  </button>
-                ),
-              )}
-              <button
-                type="button"
-                onClick={() => goTo(page + 1)}
-                disabled={page >= lastPage}
-                className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 font-extrabold text-violet-ink hover:bg-violet-soft disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <span className="sr-only sm:not-sr-only">Next</span>
-                <ChevronRight aria-hidden="true" className="h-5 w-5" />
-              </button>
-            </nav>
-          )}
+          <Pager page={page} lastPage={lastPage} onPage={goTo} />
         </>
       )}
     </div>

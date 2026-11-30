@@ -9,8 +9,11 @@ import {
 } from '../lib/api/notifications';
 import { exploreCourses, type ExplorePage, type ExploreQuery } from '../lib/api/courses';
 import { myEnrollments } from '../lib/api/learn';
+import { peoplePage, setRole, type PeopleSort } from '../lib/api/people';
+import { activityPage, type AuditEntry } from '../lib/api/trust';
+import type { Paged } from '../lib/pages';
 import { toAppError, type ErrorKind } from '../lib/errors';
-import type { AppNotification } from '../lib/types';
+import type { AppNotification, Profile, Role } from '../lib/types';
 
 /**
  * Server state with RTK Query (Day 28). The data functions stay in src/lib/api (plain supabase-js calls); this layer
@@ -52,7 +55,29 @@ export const api = createApi({
   keepUnusedDataFor: 300,
   // Back online after a drop: fetch again, since anything sent while offline (Realtime included) was missed.
   refetchOnReconnect: true,
+  tagTypes: ['People', 'Activity'],
   endpoints: (build) => ({
+    /** The admin's people list, one page per search/filter/sort combination. */
+    people: build.query<
+      Paged<Profile>,
+      { q: string; role: Role | ''; sort: PeopleSort; page: number }
+    >({
+      queryFn: (args) => run(() => peoplePage(args)),
+      providesTags: ['People'],
+    }),
+
+    /** The audit log, one page per action filter. Fresh when reopened after 30 s. */
+    activity: build.query<Paged<AuditEntry>, { action: string; page: number }>({
+      queryFn: (args) => run(() => activityPage(args)),
+      providesTags: ['Activity'],
+    }),
+
+    /** Changing a role refreshes every cached people page and the log (which records the change). */
+    setRole: build.mutation<void, { userId: string; role: Role }>({
+      queryFn: ({ userId, role }) => run(() => setRole(userId, role)),
+      invalidatesTags: ['People', 'Activity'],
+    }),
+
     /** One page of Explore. Every filter combination is its own cache entry, so Back is instant. */
     explore: build.query<ExplorePage, ExploreQuery>({
       queryFn: (args) => run(() => exploreCourses(args)),
@@ -139,6 +164,9 @@ export const api = createApi({
 });
 
 export const {
+  usePeopleQuery,
+  useActivityQuery,
+  useSetRoleMutation,
   useExploreQuery,
   useStartedIslandsQuery,
   useNotificationsQuery,

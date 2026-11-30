@@ -1,4 +1,5 @@
 import { toAppError } from '../errors';
+import type { Paged } from '../pages';
 import { supabase } from '../supabase';
 import type { Course, Grade } from '../types';
 
@@ -135,14 +136,30 @@ export interface AuditEntry {
   actor: { display_name: string } | null;
 }
 
-export async function recentActivity(): Promise<AuditEntry[]> {
-  const { data, error } = await supabase()
+export const ACTIVITY_PAGE_SIZE = 10;
+
+/** The audit log, newest first, one page at a time, optionally one kind of action (Day 28). */
+export async function activityPage({
+  action = '',
+  page = 1,
+}: {
+  action?: string;
+  page?: number;
+}): Promise<Paged<AuditEntry>> {
+  let query = supabase()
     .from('audit_log')
     .select(
       'id, action, target, details, created_at, actor:profiles!audit_log_actor_id_fkey(display_name)',
-    )
+      { count: 'exact' },
+    );
+  if (action) query = query.eq('action', action);
+  const from = (Math.max(1, page) - 1) * ACTIVITY_PAGE_SIZE;
+  const { data, error, count } = await query
     .order('created_at', { ascending: false })
-    .limit(30);
+    .order('id', { ascending: false })
+    .range(from, from + ACTIVITY_PAGE_SIZE - 1);
+  if (error?.code === 'PGRST103')
+    return { items: [], total: (await activityPage({ action })).total };
   if (error) throw toAppError(error);
-  return data as unknown as AuditEntry[];
+  return { items: data as unknown as AuditEntry[], total: count ?? 0 };
 }

@@ -178,7 +178,9 @@ test('a visitor tastes, signs up, learns, forgets, reviews and earns a certifica
     await card.getByRole('button', { name: 'Fixed it' }).click();
     await expect(admin.page.getByText('Marked as fixed.')).toBeVisible();
     await admin.page.getByRole('tab', { name: 'Activity' }).click();
-    await expect(admin.page.getByText('reviewed a report').first()).toBeVisible();
+    await expect(admin.page.getByRole('tabpanel').getByRole('listitem').first()).toContainText(
+      'reviewed a report',
+    );
     expect(admin.errors).toEqual([]);
     await admin.close();
   });

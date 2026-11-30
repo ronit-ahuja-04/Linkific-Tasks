@@ -151,6 +151,41 @@ test('an instructor builds an island, the admin publishes it, a learner finds it
     await expect(p.getByText('Question added.')).toBeVisible();
   });
 
+  await test.step('reordering shows at once, and snaps back if the server refuses', async () => {
+    await p.goto(courseUrl);
+    const order = () => p.locator('a[href*="/lessons/"]').allTextContents();
+    await expect.poll(order).toEqual(['Intro bite', 'First check']);
+
+    // A slow server: the new order is on screen before it answers.
+    let release!: () => void;
+    const answered = new Promise<void>((r) => (release = r));
+    await p.route('**/rest/v1/rpc/reorder_lessons', async (route) => {
+      await answered;
+      await route.continue();
+    });
+    const saved = p.waitForResponse((r) => r.url().includes('/rpc/reorder_lessons'));
+    await p.getByRole('button', { name: 'Move lesson "First check" up' }).click();
+    await expect.poll(order).toEqual(['First check', 'Intro bite']);
+    await expect(
+      p.getByRole('status').filter({ hasText: 'Moved “First check” to position 1.' }),
+    ).toBeAttached();
+    release();
+    expect((await saved).ok()).toBe(true);
+    await p.unroute('**/rest/v1/rpc/reorder_lessons');
+    await p.reload();
+    await expect.poll(order).toEqual(['First check', 'Intro bite']); // saved for real
+
+    // A failing server: it moves, then moves back, with a message.
+    await p.route('**/rest/v1/rpc/reorder_lessons', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }),
+    );
+    await p.getByRole('button', { name: 'Move lesson "First check" down' }).click();
+    await expect(p.getByText(/Couldn’t move “First check”: /)).toBeVisible();
+    await expect.poll(order).toEqual(['First check', 'Intro bite']);
+    await p.unroute('**/rest/v1/rpc/reorder_lessons');
+    riya.errors.length = 0; // the 500 above was on purpose
+  });
+
   await test.step('the instructor sends it for review', async () => {
     await p.goto(courseUrl);
     await p.getByRole('button', { name: 'Send for review' }).click();
