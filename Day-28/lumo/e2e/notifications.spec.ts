@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { CODE_REEF, USERS, createLearner, pageAs, removeUser, sql, sqlAs, stamp } from './helpers';
+import {
+  CODE_REEF,
+  USERS,
+  createLearner,
+  pageAs,
+  removeUser,
+  sql,
+  sqlAs,
+  stamp,
+  forgetNotificationsSince,
+} from './helpers';
 
 // Day 28: the notification centre, end to end between two people in two browsers. The database writes the
 // notifications (triggers) and Realtime delivers them, so nothing here is faked in the page.
@@ -11,7 +21,10 @@ test.beforeAll(() => {
   learner = createLearner(`nina_${id}`, 'Nina Notify');
 });
 
+const startedAt = new Date().toISOString();
+
 test.afterAll(() => {
+  forgetNotificationsSince(startedAt);
   sql(`delete from public.audit_log where target in (select id::text from public.wisp_flags where learner_text = '${note}');
 delete from public.notifications where body like '%${note}%';
 delete from public.wisp_flags where learner_text = '${note}';`);

@@ -1,6 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { USERS, pageAs, removeCourseMedia, sql, sqlAs, stamp } from './helpers';
+import {
+  USERS,
+  pageAs,
+  removeCourseMedia,
+  sql,
+  sqlAs,
+  stamp,
+  forgetNotificationsSince,
+} from './helpers';
 
 // The staff journey: an instructor builds an island by hand (forms, validation, an upload), sends it for review,
 // the admin publishes it, and a learner finds it in Explore. A second test has Wisp draft a unit, which needs the
@@ -8,7 +16,10 @@ import { USERS, pageAs, removeCourseMedia, sql, sqlAs, stamp } from './helpers';
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 const created: string[] = [];
 
+const startedAt = new Date().toISOString();
+
 test.afterAll(async () => {
+  forgetNotificationsSince(startedAt);
   // Delete the islands even if removing their files fails.
   await removeCourseMedia(created).catch((e: unknown) => console.warn('media cleanup:', e));
   for (const id of created) {
@@ -74,7 +85,8 @@ test('an instructor builds an island, the admin publishes it, a learner finds it
   });
 
   await test.step('uploads reject the wrong file type and accept a video', async () => {
-    const input = p.locator('input[type=file]').first();
+    // By its label: right after navigating, the course page (with the cover picker's input) may still be showing.
+    const input = p.getByLabel('Video file');
     await input.setInputFiles(fixture('notes.txt'));
     await expect(p.locator('[role=alert]').filter({ hasText: 'supported' })).toBeVisible();
     await input.setInputFiles(fixture('bite.mp4'));
@@ -89,6 +101,32 @@ test('an instructor builds an island, the admin publishes it, a learner finds it
         }),
     );
     expect(duration).toBeGreaterThan(1);
+  });
+
+  let lessonUrl = '';
+  await test.step('the lesson gets key notes from the rich-text editor', async () => {
+    lessonUrl = p.url();
+    const notes = p.getByRole('textbox', { name: 'Notes for learners' });
+    await notes.fill('Remember: start, check, step.');
+    await notes.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(10, 28));
+    await p.getByRole('button', { name: 'Bold', exact: true }).click();
+    await expect(notes).toHaveValue('Remember: **start, check, step**.');
+    await p.getByRole('tab', { name: 'Preview' }).click();
+    await expect(p.getByRole('tabpanel').locator('strong')).toHaveText('start, check, step');
+    await p.getByRole('button', { name: 'Save notes' }).click();
+    await expect(p.getByText('Notes saved.')).toBeVisible();
+  });
+
+  await test.step('the island gets a cover image, previewed before it uploads', async () => {
+    await p.goto(courseUrl);
+    await p.getByLabel(/Choose image/).setInputFiles(fixture('cover.png'));
+    await expect(p.getByText('Cover saved.')).toBeVisible({ timeout: 30_000 });
+    const cover = p.getByRole('img', { name: `Cover of ${island}` });
+    await expect(cover).toBeVisible();
+    // Cropped to 16:9 in the browser before upload: 800×500 becomes 800×450.
+    expect(
+      await cover.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]),
+    ).toEqual([800, 450]);
   });
 
   await test.step('a quiz question is validated and saved with its answer key', async () => {
@@ -137,10 +175,20 @@ test('an instructor builds an island, the admin publishes it, a learner finds it
     await maya.page.getByLabel('Search islands').fill(`mosaic bay ${id}`);
     await maya.page.waitForURL(/q=mosaic/);
     await expect(maya.page.getByRole('heading', { name: island })).toBeVisible();
+    // Its cover shows on the card, through a signed link.
+    const card = maya.page.locator('li').filter({ hasText: island });
+    await expect(card.locator('img')).toBeVisible();
+    expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(
+      800,
+    );
     await maya.page.getByRole('button', { name: 'Money' }).click();
     await expect(maya.page.getByText('No islands found')).toBeVisible();
     await maya.page.getByRole('button', { name: 'Clear search and filters' }).click();
     await expect(maya.page.getByLabel('Search islands')).toHaveValue('');
+    // The lesson shows its key notes, formatted.
+    await maya.page.goto(lessonUrl.replace(/\/studio\/[^/]+\/lessons\//, '/learn/'));
+    await expect(maya.page.getByRole('heading', { name: 'Key notes' })).toBeVisible();
+    await expect(maya.page.locator('strong', { hasText: 'start, check, step' })).toBeVisible();
     expect(maya.errors).toEqual([]);
     await maya.close();
   });

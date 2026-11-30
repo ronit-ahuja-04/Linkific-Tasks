@@ -71,6 +71,7 @@ const island = (over: Partial<Course>): Course => ({
   version: 1,
   ai_generated: false,
   updated_at: '',
+  cover_path: null,
   ...over,
 });
 

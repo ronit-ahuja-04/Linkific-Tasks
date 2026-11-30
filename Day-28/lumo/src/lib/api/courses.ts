@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import type { Course, CourseMap, Lesson, Level, Topic, Unit } from '../types';
 
 const COURSE_COLUMNS =
-  'id, slug, title, island_name, guardian, topic, level, summary, owner_id, status, version, ai_generated, updated_at';
+  'id, slug, title, island_name, guardian, topic, level, summary, owner_id, status, version, ai_generated, updated_at, cover_path';
 
 /** Courses the current viewer can see (RLS decides: live ones for everyone, plus own drafts for staff). */
 export async function listVisibleCourses(): Promise<Course[]> {
@@ -51,7 +51,8 @@ export async function getCourseMap(slug: string): Promise<CourseMap> {
           concepts: [...new Set(questions.map((q) => q.concept))],
         })),
     }));
-  return { ...course, units };
+  const [withCover] = await withCoverUrls([course]);
+  return { ...withCover!, units };
 }
 
 export interface CourseSearch {
@@ -95,6 +96,18 @@ export async function searchCourses({
   const { data, error } = await query.order('island_name', { ascending: true }).limit(60);
   if (error) throw toAppError(error);
   return data as Course[];
+}
+
+/** Add short-lived links to the covers (one request for the whole list; RLS on storage decides who may read). */
+export async function withCoverUrls<T extends Course>(courses: T[]): Promise<T[]> {
+  const paths = courses.map((c) => c.cover_path).filter((p): p is string => Boolean(p));
+  if (paths.length === 0) return courses.map((c) => ({ ...c, cover_url: null }));
+  const { data } = await supabase().storage.from('course-media').createSignedUrls(paths, 3600);
+  const urls = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
+  return courses.map((c) => ({
+    ...c,
+    cover_url: c.cover_path ? (urls.get(c.cover_path) ?? null) : null,
+  }));
 }
 
 export type ExploreSort = 'az' | 'newest' | 'updated';
@@ -177,5 +190,5 @@ export async function exploreCourses({
     return { items: [], total };
   }
   if (error) throw toAppError(error);
-  return { items: data as Course[], total: count ?? 0 };
+  return { items: await withCoverUrls(data as Course[]), total: count ?? 0 };
 }

@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { RichText } from '../../components/rich/RichText';
 import { Wisp } from '../../components/characters';
 import { Button, ConfirmDialog, ErrorPanel, Loading, buttonClasses } from '../../components/ui';
 import { toAppError } from '../../lib/errors';
@@ -193,6 +194,17 @@ function Player({ lessonId }: { lessonId: string }) {
             </div>
           )}
           {data.summary && <p className="m-0 text-lg text-dusk">{data.summary}</p>}
+          {data.notes.trim() && (
+            <section
+              aria-labelledby="notes-heading"
+              className="animate-enter rounded-2xl border-2 border-glow-soft bg-glow-soft/40 p-5"
+            >
+              <h2 id="notes-heading" className="m-0 mb-3 text-lg font-semibold">
+                Key notes
+              </h2>
+              <RichText source={data.notes} />
+            </section>
+          )}
           {data.transcript && (
             <details className="rounded-2xl border-2 border-line bg-white p-4">
               <summary className="cursor-pointer font-extrabold">Read the transcript</summary>

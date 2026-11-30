@@ -49,7 +49,7 @@ export function NotificationCenter({ look }: { look: 'learner' | 'staff' }) {
     <span
       key={unread}
       aria-hidden="true"
-      className="absolute -top-1.5 left-1/2 ml-1 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full bg-ember px-1 text-[11px] font-black text-white ring-2 ring-white"
+      className="absolute -top-2 -right-2.5 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full bg-ember px-1 text-[11px] font-black text-white ring-2 ring-white"
     >
       {unread > 9 ? '9+' : unread}
     </span>

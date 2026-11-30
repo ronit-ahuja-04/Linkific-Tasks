@@ -151,3 +151,16 @@ insert into public.enrollments (user_id, course_id) values ('${id}', '${CODE_REE
 export function removeUser(email: string) {
   sql(`delete from auth.users where email = '${email}'`);
 }
+
+/**
+ * Remove notifications the tests caused for the seeded accounts (reports filed, courses reviewed, drafts…), so the
+ * demo accounts' bells only show real activity. Call with the time the spec started.
+ */
+export function forgetNotificationsSince(startedAt: string) {
+  const ids = Object.values(USERS)
+    .map((u) => `'${u.id}'`)
+    .join(', ');
+  sql(
+    `delete from public.notifications where user_id in (${ids}) and created_at >= '${startedAt}'`,
+  );
+}

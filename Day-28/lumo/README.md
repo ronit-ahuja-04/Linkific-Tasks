@@ -123,6 +123,11 @@ The browser holds only the public anon key and the signed-in user's token; **Pos
 - **Certificates are earned, never typed in:** `claim_certificate()` checks that every visible lesson was finished, and `verify_certificate()` (public) returns only the name, island, date and lesson count. **Reports** go through `report_content()` (signed in, a known category, at most 20 a day); learners can't read the queue, instructors see reports on their own courses, and only admins close them with `review_flag()`, which is audit-logged.
 - **AI content is never shown unreviewed:** drafted units are unpublished, which hides them and their lessons and questions from learners (row-level policies, and the review function skips them), and `publish_unit()` refuses while any answer key is unchecked. The AI key lives only in the worker's `.env.worker`, never in the browser.
 
+## Cover images and lesson notes (Day 28)
+
+- **Cover images:** in the course editor, choose or drag in a PNG, JPEG or WebP. The browser crops it to 16:9, shrinks it to at most 1280×720 and re-encodes it as WebP, so a several-MB photo becomes about 100 KB. It **previews instantly** while a progress bar tracks the upload. The file goes into the course's own folder in the private bucket; the database refuses a path in another course's folder. Explore shows covers through signed links, one batched request per page. Replacing or removing a cover deletes the old file.
+- **Rich-text lesson notes:** a _Key notes_ editor on every lesson. It has **Write** and **Preview** tabs, a toolbar (bold, italic, code, heading, lists, link), ⌘/Ctrl + B, I and K, and a counter (5,000 characters, also enforced by the database). Notes are stored as a small Markdown subset and rendered straight into React elements: **no HTML is ever injected**, and links work only for `https:`, `http:` and `mailto:`. Learners see them under the lesson video.
+
 ## Explore: filters, sorting and pages (Day 28)
 
 - **Search** words, plus four filters: **topic**, **level**, **guardian** and **Show** (all islands, _My islands_, or _New to me_). There are **three sort orders**: A to Z, newest first and recently updated.

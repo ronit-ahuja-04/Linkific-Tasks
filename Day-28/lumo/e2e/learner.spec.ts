@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { CODE_REEF, PASSWORD, USERS, answer, pageAs, sql, stamp, watchErrors } from './helpers';
+import {
+  CODE_REEF,
+  PASSWORD,
+  USERS,
+  answer,
+  pageAs,
+  sql,
+  stamp,
+  watchErrors,
+  forgetNotificationsSince,
+} from './helpers';
 
 // The learner journey, from a visitor's taste to a certificate a stranger can verify, and the report the learner
 // files on the way reaching the admin.
@@ -8,7 +18,10 @@ const learner = { name: 'Tess Tester', handle: `tess_${id}`, email: `e2e-${id}@l
 const note = `E2E ${id}: the wording could be clearer`;
 const learnerId = () => sql(`select id from profiles where handle = '${learner.handle}'`);
 
+const startedAt = new Date().toISOString();
+
 test.afterAll(() => {
+  forgetNotificationsSince(startedAt);
   sql(`delete from audit_log where target in (select id::text from wisp_flags where learner_text = '${note}');
 delete from wisp_flags where learner_text = '${note}';
 delete from auth.users where email = '${learner.email}';`);
