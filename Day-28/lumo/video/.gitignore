@@ -1,0 +1,4 @@
+node_modules/
+out/
+public/generated/
+scripts/lessons/generated/
