@@ -7,7 +7,9 @@ import {
   markNotificationsRead,
   watchNotifications,
 } from '../lib/api/notifications';
-import { toAppError, type AppError } from '../lib/errors';
+import { exploreCourses, type ExplorePage, type ExploreQuery } from '../lib/api/courses';
+import { myEnrollments } from '../lib/api/learn';
+import { toAppError, type ErrorKind } from '../lib/errors';
 import type { AppNotification } from '../lib/types';
 
 /**
@@ -17,21 +19,51 @@ import type { AppNotification } from '../lib/types';
  *   * optimistic updates: the screen changes at once, and rolls back with a message if the server says no;
  *   * Realtime: new rows are written straight into the cache.
  */
-async function run<T>(load: () => Promise<T>): Promise<{ data: T } | { error: AppError }> {
+async function run<T>(load: () => Promise<T>): Promise<{ data: T } | { error: ApiError }> {
   try {
     return { data: await load() };
   } catch (error) {
-    return { error: toAppError(error) };
+    // Redux state must stay plain data, so the AppError travels as its fields.
+    const { kind, message, code } = toAppError(error);
+    return { error: { kind, message, code } };
   }
+}
+
+/** A failed request as stored in the cache: the AppError's fields, already in human words. */
+export interface ApiError {
+  kind: ErrorKind;
+  message: string;
+  code?: string;
+}
+
+/** The human message of a query error (or a fallback). */
+export function errorMessage(error: unknown): string {
+  return typeof error === 'object' &&
+    error &&
+    'message' in error &&
+    typeof error.message === 'string'
+    ? error.message
+    : 'Something went wrong. Please try again.';
 }
 
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery: fakeBaseQuery<AppError>(),
+  baseQuery: fakeBaseQuery<ApiError>(),
   keepUnusedDataFor: 300,
   // Back online after a drop: fetch again, since anything sent while offline (Realtime included) was missed.
   refetchOnReconnect: true,
   endpoints: (build) => ({
+    /** One page of Explore. Every filter combination is its own cache entry, so Back is instant. */
+    explore: build.query<ExplorePage, ExploreQuery>({
+      queryFn: (args) => run(() => exploreCourses(args)),
+      keepUnusedDataFor: 120,
+    }),
+
+    /** The islands this person has started (for Explore's "My islands" / "New to me"). */
+    startedIslands: build.query<string[], string>({
+      queryFn: () => run(async () => (await myEnrollments()).map((e) => e.course_id)),
+    }),
+
     /** The signed-in person's latest notifications (the user id keys the cache, so accounts never mix). */
     notifications: build.query<AppNotification[], string>({
       queryFn: () => run(listNotifications),
@@ -107,6 +139,8 @@ export const api = createApi({
 });
 
 export const {
+  useExploreQuery,
+  useStartedIslandsQuery,
   useNotificationsQuery,
   useMarkNotificationsReadMutation,
   useClearNotificationMutation,

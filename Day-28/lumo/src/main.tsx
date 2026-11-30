@@ -4,13 +4,15 @@ import { Provider } from 'react-redux';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
-import { createAppStore } from './app/store';
+import { createAppStore, persistPrefs } from './app/store';
+import { loadPrefs } from './features/prefs/prefsSlice';
 import './styles/index.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-const store = createAppStore();
+const store = createAppStore({ prefs: loadPrefs() });
+persistPrefs(store);
 // Lets cached queries refetch when the connection comes back (refetchOnReconnect).
 setupListeners(store.dispatch);
 

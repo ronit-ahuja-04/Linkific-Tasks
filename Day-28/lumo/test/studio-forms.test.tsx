@@ -1,15 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { createAppStore } from '../src/app/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuestionForm } from '../src/features/studio/QuestionForm';
 import { questionInputFrom } from '../src/features/studio/questionInput';
 import type { Course } from '../src/lib/types';
 
-const api = vi.hoisted(() => ({ searchCourses: vi.fn() }));
+const api = vi.hoisted(() => ({ exploreCourses: vi.fn() }));
 vi.mock('../src/lib/api/courses', async (original) => ({
   ...(await original<typeof import('../src/lib/api/courses')>()),
-  searchCourses: api.searchCourses,
+  exploreCourses: api.exploreCourses,
 }));
 
 const { ExplorePage } = await import('../src/features/explore/ExplorePage');
@@ -76,16 +78,9 @@ function Where() {
   return <output data-testid="url">{useLocation().search}</output>;
 }
 
-describe('Explore', () => {
-  beforeEach(() => {
-    api.searchCourses.mockReset();
-    api.searchCourses.mockImplementation(async ({ topic }: { topic?: string }) =>
-      topic === 'money' ? [] : [island({ slug: 'reef', island_name: 'Code Reef' })],
-    );
-  });
-
-  it('searches as you type, filters by topic, and "clear" really clears', async () => {
-    render(
+function renderExplore(store = createAppStore()) {
+  render(
+    <Provider store={store}>
       <MemoryRouter initialEntries={['/explore']}>
         <Routes>
           <Route
@@ -98,13 +93,31 @@ describe('Explore', () => {
             }
           />
         </Routes>
-      </MemoryRouter>,
+      </MemoryRouter>
+    </Provider>,
+  );
+  return store;
+}
+
+describe('Explore', () => {
+  beforeEach(() => {
+    api.exploreCourses.mockReset();
+    api.exploreCourses.mockImplementation(async ({ topic }: { topic?: string }) =>
+      topic === 'money'
+        ? { items: [], total: 0 }
+        : { items: [island({ slug: 'reef', island_name: 'Code Reef' })], total: 1 },
     );
+  });
+
+  it('searches as you type, filters by topic, and "clear" really clears', async () => {
+    renderExplore();
     expect(await screen.findByRole('heading', { name: 'Code Reef' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Search islands'), 'reef');
     await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('q=reef'));
-    expect(api.searchCourses).toHaveBeenLastCalledWith({ q: 'reef', topic: '', level: '' });
+    expect(api.exploreCourses).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'reef', topic: '', level: '', guardian: '', page: 1 }),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Money' }));
     expect(await screen.findByText('No islands found')).toBeInTheDocument();
@@ -117,5 +130,32 @@ describe('Explore', () => {
       'true',
     );
     expect(await screen.findByRole('heading', { name: 'Code Reef' })).toBeInTheDocument();
+  });
+
+  it('pages through results, says where you are, and remembers the sort', async () => {
+    api.exploreCourses.mockImplementation(async ({ page = 1 }: { page?: number }) => ({
+      items: Array.from({ length: page === 3 ? 1 : 6 }, (_, i) =>
+        island({
+          id: `p${page}-${i}`,
+          slug: `isle-${page}-${i}`,
+          island_name: `Isle ${page}.${i}`,
+        }),
+      ),
+      total: 13,
+    }));
+    const store = renderExplore();
+    expect(await screen.findByText('Showing 1–6 of 13 islands')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(screen.getByRole('button', { name: /Next/ }));
+    expect(await screen.findByText('Showing 7–12 of 13 islands')).toBeInTheDocument();
+    expect(screen.getByTestId('url')).toHaveTextContent('page=2');
+    // The page after the one shown was fetched ahead of time.
+    expect(api.exploreCourses).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
+
+    await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'newest');
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('sort=newest'));
+    expect(screen.getByTestId('url')).not.toHaveTextContent('page='); // a new sort starts at page 1
+    expect(store.getState().prefs.exploreSort).toBe('newest');
   });
 });

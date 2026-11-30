@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { api } from './app/api';
-import { useAppDispatch } from './app/hooks';
+import { useAppDispatch, useAppSelector } from './app/hooks';
 import { Wisp } from './components/characters';
 import { profileLoaded, restoreSession } from './features/auth/authSlice';
 import { ConnectionBanner, Toaster } from './features/toast/Toaster';
@@ -24,6 +24,16 @@ function SetupNeeded() {
   );
 }
 
+/** Mirrors the saved motion preference onto <html>, where the CSS reads it. */
+function MotionPreference() {
+  const motion = useAppSelector((s) => s.prefs.motion);
+  useEffect(() => {
+    if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce';
+    else delete document.documentElement.dataset.motion;
+  }, [motion]);
+  return null;
+}
+
 function Session() {
   const dispatch = useAppDispatch();
   useEffect(() => {
@@ -44,6 +54,7 @@ function Session() {
   }, [dispatch]);
   return (
     <>
+      <MotionPreference />
       <AppRouter />
       <Toaster />
       <ConnectionBanner />

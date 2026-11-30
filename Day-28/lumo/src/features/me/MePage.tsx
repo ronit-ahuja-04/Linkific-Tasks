@@ -8,6 +8,7 @@ import { myCertificates } from '../../lib/api/trust';
 import { useAsync } from '../../lib/useAsync';
 import { Award } from 'lucide-react';
 import { signOut } from '../auth/authSlice';
+import { motionChosen } from '../prefs/prefsSlice';
 
 const STAGE_NAMES = { spark: 'Spark', wisp: 'Wisp', lantern: 'Lantern', beacon: 'Beacon' } as const;
 
@@ -15,6 +16,7 @@ export function MePage() {
   const profile = useAppSelector((s) => s.auth.profile);
   const dispatch = useAppDispatch();
   const certificates = useAsync(() => myCertificates(), [profile?.id]);
+  const motion = useAppSelector((s) => s.prefs.motion);
   if (!profile) return null;
   const level = levelForLight(profile.light);
   const stage = stageForLevel(level);
@@ -80,6 +82,33 @@ export function MePage() {
           </ul>
         </section>
       )}
+      <section aria-labelledby="settings-heading" className="flex flex-col gap-3">
+        <h2 id="settings-heading" className="m-0 text-xl font-semibold">
+          Settings
+        </h2>
+        <div className={cardClasses('flex items-center justify-between gap-4 px-4 py-3')}>
+          <span className="flex flex-col">
+            <b id="motion-label">Calmer motion</b>
+            <span id="motion-hint" className="text-sm text-dusk">
+              Turns off page transitions and floating animations. Saved on this device.
+            </span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={motion === 'reduce'}
+            aria-labelledby="motion-label"
+            aria-describedby="motion-hint"
+            onClick={() => dispatch(motionChosen(motion === 'reduce' ? 'system' : 'reduce'))}
+            className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${motion === 'reduce' ? 'bg-violet' : 'bg-line-strong'}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${motion === 'reduce' ? 'translate-x-7' : 'translate-x-1'}`}
+            />
+          </button>
+        </div>
+      </section>
       {profile.role !== 'learner' && (
         <Link
           to={profile.role === 'admin' ? '/admin' : '/studio'}
