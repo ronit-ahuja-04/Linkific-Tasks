@@ -228,11 +228,26 @@ export function MapPage() {
       {data.status === 'loading' && <Loading label="Lighting the map…" />}
       {data.status === 'error' && (
         <div className="rounded-[var(--radius-panel)] bg-paper text-ink">
-          <ErrorPanel
-            title="The map didn't load"
-            message={data.error.message}
-            onRetry={data.retry}
-          />
+          {data.error.kind === 'not_found' ? (
+            // A wrong or old link: trying again can't help, so offer a way to find an island instead.
+            <>
+              <ErrorPanel
+                title="This island isn’t on the map"
+                message="The link may be old, or the island isn’t live yet."
+              />
+              <div className="flex justify-center pb-10">
+                <Link to="/explore" className={buttonClasses({ variant: 'violet' })}>
+                  Find an island
+                </Link>
+              </div>
+            </>
+          ) : (
+            <ErrorPanel
+              title="The map didn't load"
+              message={data.error.message}
+              onRetry={data.retry}
+            />
+          )}
         </div>
       )}
       {data.status === 'ready' && !ready && (

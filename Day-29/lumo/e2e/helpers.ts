@@ -50,7 +50,13 @@ export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push(m.text());
+    // WebKit also logs its own built-in video controls' icons ("Button failed to load, iconName = …"): not the app's.
+    if (
+      m.type() === 'error' &&
+      !/status of 4\d\d/.test(m.text()) &&
+      !/^Button failed to load, iconName = /.test(m.text())
+    )
+      errors.push(m.text());
   });
   page.on('response', (r) => {
     if (r.status() >= 500) errors.push(`${r.status()} ${r.url()}`);

@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests against the LOCAL stack (npm run db:start, npm run env:local). They create their own accounts
 // and islands and remove them afterwards; e2e/helpers.ts refuses to run against anything but a local database.
@@ -16,11 +16,26 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL,
-    channel: 'chrome',
-    viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  // Every journey runs in desktop Chrome. The cross-browser smoke test (browsers.spec.ts) also runs in Firefox and
+  // Safari's engine (WebKit), and on an Android phone and an iPhone (touch, small screens, mobile user agents).
+  // One browser only: npx playwright test --project=firefox
+  projects: [
+    {
+      name: 'chrome',
+      use: { channel: 'chrome', viewport: { width: 1280, height: 800 } },
+    },
+    { name: 'firefox', testMatch: /browsers\.spec/, use: devices['Desktop Firefox'] },
+    { name: 'safari', testMatch: /browsers\.spec/, use: devices['Desktop Safari'] },
+    {
+      name: 'android',
+      testMatch: /browsers\.spec/,
+      use: { ...devices['Pixel 7'], channel: 'chrome' },
+    },
+    { name: 'iphone', testMatch: /browsers\.spec/, use: devices['iPhone 14'] },
+  ],
   webServer: process.env.LUMO_E2E_URL
     ? undefined
     : { command: 'npm run dev', url: baseURL, reuseExistingServer: true },
