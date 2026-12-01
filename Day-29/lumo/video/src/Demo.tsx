@@ -459,8 +459,8 @@ function TechCard({ seg }: { seg: DemoSegment }) {
   const rows = [
     ['Row Level Security on every table', 'Postgres decides who sees what'],
     ['Answers graded inside the database', 'the key never reaches the browser'],
-    ['200 automated tests', '125 database · 52 unit · 23 in a real browser'],
-    ['Zero cost to run', 'free tiers · local voice · local video'],
+    ['256 automated tests', '146 database · 66 unit · 44 browser & phone'],
+    ['Fast, accessible, free', 'Lighthouse 95 · a11y 100 · free tiers'],
   ];
   const second = seg.cues[1] ? seg.cues[1].from - seg.from : seg.durationInFrames / 2;
   const at = [20, 70, second, second + 70];

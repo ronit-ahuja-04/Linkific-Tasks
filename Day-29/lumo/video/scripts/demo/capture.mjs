@@ -3,7 +3,8 @@
 //
 // Every role walks through the product in a real browser (Playwright): a visitor tastes an island, a new learner
 // ("Ana", created here and deleted at the end) signs up, learns, forgets, reviews and earns a certificate, an
-// instructor asks Wisp to draft a unit, and an admin reviews a report. Each screenshot is saved at 1920×1080 with the
+// instructor asks Wisp to draft a unit and adds a cover and key notes, an admin closes a report (which reaches the
+// learner live) and checks the activity log, and the learner goes offline. Each screenshot is saved at 1920×1080 with the
 // box of the element the narration talks about, so the video can zoom to it. Test data is removed afterwards.
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -108,6 +109,40 @@ async function playVideo(page, seconds) {
 }
 
 const check = (page) => page.getByRole('button', { name: 'Check', exact: true });
+
+/** A cover for the demo island: a frame of the for-loops lesson video (Byte on the night sea). */
+function coverImage() {
+  const file = path.join(OUT, 'cover-source.png');
+  execSync(
+    `ffmpeg -y -loglevel error -ss 6 -i "${path.join(root, 'out', 'for-loops.mp4')}" -frames:v 1 "${file}"`,
+  );
+  return file;
+}
+
+/** Delete a course's files from Storage through its REST API, with the local stack's service key (memory only). */
+async function removeCourseFiles(id) {
+  const env = execSync('npx supabase status -o env', {
+    cwd: app,
+    env: { ...process.env, DOCKER_HOST: `unix://${process.env.HOME}/.colima/default/docker.sock` },
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const read = (name) => env.match(new RegExp(`^${name}="?([^"\\n]+)"?$`, 'm'))?.[1];
+  const url = read('API_URL');
+  const key = read('SERVICE_ROLE_KEY');
+  if (!url || !key || !/^http:\/\/(127\.0\.0\.1|localhost)/.test(url))
+    throw new Error('local stack not found');
+  const names = psql(
+    `select name from storage.objects where bucket_id = 'course-media' and name like '${id}/%'`,
+  );
+  if (!names) return;
+  const res = await fetch(`${url}/storage/v1/object/course-media`, {
+    method: 'DELETE',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prefixes: names.split('\n') }),
+  });
+  if (!res.ok) throw new Error(`status ${res.status}`);
+}
 
 let courseId = null;
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -234,7 +269,17 @@ try {
   const cert = p.locator('article');
   await p.getByText('Verified Lumo certificate').waitFor();
   await shot(p, 'certificate', cert);
-  await p.context().close();
+
+  // ---- 5b. Explore: filters, sorting and pages, all in the URL ----------------------------------------------------
+  await p.goto(`${BASE}/explore`);
+  const status = p.getByRole('status').filter({ hasText: /Showing|No islands/ });
+  await status.waitFor();
+  await p.getByLabel('Guardian').selectOption('nova');
+  await p.getByLabel('Sort by').selectOption('newest');
+  await p.waitForURL(/guardian=nova/);
+  await status.filter({ hasText: /Showing 1–/ }).waitFor();
+  await shot(p, 'explore', [p.getByLabel('Guardian'), p.getByLabel('Sort by'), status]);
+  const ana = p; // stays open: the admin's review reaches her live in section 7
 
   // ---- 6. The studio: Wisp drafts a unit --------------------------------------------------------------------------
   p = await login(browser, 'riya@lumo.local');
@@ -274,6 +319,26 @@ try {
   const banner = p.getByText(/hidden from learners/).first();
   await banner.waitFor();
   await shot(p, 'drafted', [banner, p.getByRole('button', { name: 'Publish unit' })]);
+
+  // A cover: cropped to 16:9, resized and turned into WebP in the browser, previewed before it uploads.
+  await p.getByLabel(/Choose image/).setInputFiles(coverImage());
+  await p.getByText('Cover saved.').waitFor({ timeout: 30_000 });
+  const cover = p.getByRole('img', { name: 'Cover of Arrays Atoll' });
+  await cover.waitFor();
+  await shot(p, 'cover', cover);
+
+  // Key notes in the rich-text editor, shown in Preview.
+  const lessonId = psql(`select l.id from lessons l join units u on u.id = l.unit_id
+    where u.course_id = '${courseId}' order by u.position, l.position limit 1`);
+  await p.goto(`${BASE}/studio/${courseId}/lessons/${lessonId}`);
+  const notes = p.getByRole('textbox', { name: 'Notes for learners' });
+  await notes.fill(
+    '### Remember\n- An array keeps values **in order**\n- Counting starts at `0`\n- `.length` tells you how many',
+  );
+  await p.getByRole('tab', { name: 'Preview' }).click();
+  const preview = p.getByRole('tabpanel');
+  await preview.locator('strong').waitFor();
+  await shot(p, 'notes', preview);
   await p.context().close();
 
   // ---- 7. The admin console ---------------------------------------------------------------------------------------
@@ -282,7 +347,37 @@ try {
   const card = p.locator('li').filter({ hasText: NOTE });
   await card.waitFor();
   await shot(p, 'admin-reports', card);
+  await card.getByLabel('Note (optional)').fill('Thanks Ana, the wording is clearer now.');
+  await card.getByRole('button', { name: 'Fixed it' }).click();
+  await p.getByText('Marked as fixed.').waitFor();
+
+  // Ana hasn't reloaded: a database trigger wrote the notification, and Realtime delivered it.
+  const toast = ana.getByText('Your report was reviewed').first();
+  await toast.waitFor({ timeout: 20_000 });
+  await toast.hover(); // toasts pause while hovered, so it stays for the screenshot
+  await shot(ana, 'notified', [toast, ana.getByRole('button', { name: /^Notifications/ }).first()]);
+
+  await p.getByRole('tab', { name: 'Activity' }).click();
+  const activity = p
+    .getByRole('list')
+    .filter({ hasText: /reviewed a report/ })
+    .first();
+  await activity.waitFor();
+  await shot(p, 'admin-activity', activity);
   await p.context().close();
+
+  // ---- 8. Polish: a lost connection is said plainly ---------------------------------------------------------------
+  await ana.mouse.move(640, 600); // unpause the toast, then let it leave
+  await ana
+    .getByText('Your report was reviewed')
+    .first()
+    .waitFor({ state: 'hidden', timeout: 20_000 });
+  await ana.context().setOffline(true);
+  const offline = ana.getByText(/You’re offline/);
+  await offline.waitFor();
+  await shot(ana, 'offline', offline);
+  await ana.context().setOffline(false);
+  await ana.context().close();
 
   writeFileSync(path.join(OUT, 'shots.json'), JSON.stringify(shots, null, 2));
   log(`${Object.keys(shots).length} shots saved to ${path.relative(root, OUT)}`);
@@ -290,9 +385,11 @@ try {
   console.error('Capture failed:', e.message.split('\n')[0]);
   process.exitCode = 1;
 } finally {
-  psql(`delete from wisp_flags where learner_text = '${NOTE}';
+  psql(`delete from audit_log where target in (select id::text from wisp_flags where learner_text = '${NOTE}');
+delete from wisp_flags where learner_text = '${NOTE}';
 delete from auth.users where email = '${ANA.email}';`);
   if (courseId) {
+    await removeCourseFiles(courseId).catch((e) => console.error('Files not removed:', e.message));
     psql(`begin; select set_config('request.jwt.claims', '{"sub":"${ADMIN}","role":"authenticated"}', true);
 update courses set status = 'archived' where id = '${courseId}'; delete from generation_jobs where course_id = '${courseId}';
 delete from courses where id = '${courseId}'; commit;`);
