@@ -86,6 +86,13 @@
       ]
     },
     {
+      "shot": "explore",
+      "chapter": "Learners",
+      "lines": [
+        "Explore finds the next island: search, filter by topic, level or guardian, and sort. The whole view lives in the address bar, so it can be shared."
+      ]
+    },
+    {
       "shot": "map-fog",
       "chapter": "Memory",
       "lines": [
@@ -135,11 +142,35 @@
       ]
     },
     {
+      "shot": "cover",
+      "chapter": "Instructors",
+      "lines": [
+        "Cover images are cropped and compressed in the browser, so a big photo becomes a small file, previewed before it uploads."
+      ]
+    },
+    {
+      "shot": "notes",
+      "chapter": "Instructors",
+      "lines": [
+        "Key notes get a rich text editor, rendered safely, so a pasted script can never run."
+      ]
+    },
+    {
       "shot": "admin-reports",
       "chapter": "Admins",
+      "lines": ["Learners can report any question. Admins see exactly what the learner saw."]
+    },
+    {
+      "shot": "notified",
+      "chapter": "Admins",
       "lines": [
-        "Learners can report any question. Admins see exactly what they saw, and every decision is logged."
+        "When an admin closes the report, the learner hears back at once. The database writes the notification, and it arrives live, without a reload."
       ]
+    },
+    {
+      "shot": "admin-activity",
+      "chapter": "Admins",
+      "lines": ["Every decision lands in the activity log, with filters and pages."]
     },
     {
       "shot": "not-found",
@@ -149,10 +180,15 @@
       ]
     },
     {
+      "shot": "offline",
+      "chapter": "Polish",
+      "lines": ["And if the connection drops, Lumo says so plainly, and carries on when it's back."]
+    },
+    {
       "card": "tech",
       "lines": [
         "Under the hood, the database makes every decision, with row level security on every table.",
-        "Two hundred automated tests keep it honest. And it costs nothing to run: free tiers, with the voice and video made on one laptop."
+        "Over two hundred and fifty automated tests check it in four browsers and on phones. It loads fast, and it costs nothing to run."
       ]
     },
     {

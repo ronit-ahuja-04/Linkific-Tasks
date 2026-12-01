@@ -19,8 +19,12 @@ build islands in a studio, or ask Wisp to draft a whole unit (a narrated video a
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------- |
 | ![Explore with search, filters, sorting and pages](docs/screenshots/explore.png) | ![The course editor: path, cover image and Wisp's workshop](docs/screenshots/studio.png) | ![The admin activity log](docs/screenshots/admin.png) | ![The map on a phone, with the tab bar](docs/screenshots/phone-map.png) |
 
-**Demo video:** a narrated 3-minute walkthrough is rendered from the app itself: `cd video && npm run demo` (see
-[the product demo](video/README.md#the-product-demo-made-by-lumo)).
+**Demo video** (3 min 43 s, narrated by Wisp, every role, made by Lumo's own video pipeline):
+
+[![Watch the Lumo demo](docs/demo/poster.jpg)](docs/demo/lumo-demo.mp4)
+
+[Watch or download the demo](docs/demo/lumo-demo.mp4) · [captions](docs/demo/lumo-demo.vtt) ·
+[all screenshots](docs/SCREENSHOTS.md) · re-render it with `cd video && npm run demo`
 
 ## Features
 
