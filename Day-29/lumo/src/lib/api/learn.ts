@@ -38,7 +38,9 @@ export interface PlayableLesson {
 const Q_COLUMNS = 'id, prompt, code, options, concept, position';
 
 export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('lessons')
     .select(
       `id, title, summary, notes, kind, xp, transcript, video_path, captions_path, position, unit_id,
@@ -107,7 +109,9 @@ export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
 }
 
 async function nextLessonAfter(courseId: string, unitPosition: number, lessonPosition: number) {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('units')
     .select('position, lessons(id, position)')
     .eq('course_id', courseId)
@@ -124,7 +128,9 @@ async function nextLessonAfter(courseId: string, unitPosition: number, lessonPos
 }
 
 export async function submitAnswer(questionId: string, choice: number): Promise<Grade> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .rpc('submit_answer', { p_question: questionId, p_choice: choice })
     .single();
   if (error) throw toAppError(error);
@@ -132,20 +138,26 @@ export async function submitAnswer(questionId: string, choice: number): Promise<
 }
 
 export async function completeLesson(lessonId: string): Promise<LessonCompletion> {
-  const { data, error } = await supabase().rpc('complete_lesson', { p_lesson: lessonId }).single();
+  const { data, error } = await (
+    await supabase()
+  )
+    .rpc('complete_lesson', { p_lesson: lessonId })
+    .single();
   if (error) throw toAppError(error);
   return data as LessonCompletion;
 }
 
 /** Ids of every lesson this learner has finished (RLS returns only their own rows). */
 export async function completedLessonIds(): Promise<Set<string>> {
-  const { data, error } = await supabase().from('lesson_progress').select('lesson_id');
+  const { data, error } = await (await supabase()).from('lesson_progress').select('lesson_id');
   if (error) throw toAppError(error);
   return new Set((data as { lesson_id: string }[]).map((r) => r.lesson_id));
 }
 
 export async function myEnrollments(): Promise<Enrollment[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('enrollments')
     .select('course_id, start_unit, last_opened_at')
     .order('last_opened_at', { ascending: false });
@@ -159,7 +171,9 @@ export async function finishOnboarding(input: {
   persona: Profile['wisp_persona'];
   startUnit: number;
 }): Promise<void> {
-  const { error } = await supabase().rpc('finish_onboarding', {
+  const { error } = await (
+    await supabase()
+  ).rpc('finish_onboarding', {
     p_course: input.courseId,
     p_goal: input.goal,
     p_persona: input.persona,
@@ -170,13 +184,13 @@ export async function finishOnboarding(input: {
 
 /** Foggy ideas on one island, by the server's clock. */
 export async function fogConcepts(courseId: string): Promise<Set<string>> {
-  const { data, error } = await supabase().rpc('fog_concepts', { p_course: courseId });
+  const { data, error } = await (await supabase()).rpc('fog_concepts', { p_course: courseId });
   if (error) throw toAppError(error);
   return new Set((data as { concept: string }[]).map((r) => r.concept));
 }
 
 export async function dueReviews(): Promise<ReviewItem[]> {
-  const { data, error } = await supabase().rpc('due_reviews', { p_limit: 10 });
+  const { data, error } = await (await supabase()).rpc('due_reviews', { p_limit: 10 });
   if (error) throw toAppError(error);
   return (data as (Omit<ReviewItem, 'id'> & { question_id: string; due_at: string })[]).map(
     ({ question_id, due_at: _due, ...r }) => ({ ...r, id: question_id }),
@@ -184,7 +198,9 @@ export async function dueReviews(): Promise<ReviewItem[]> {
 }
 
 export async function reviewAnswer(questionId: string, choice: number): Promise<ReviewGrade> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .rpc('review_answer', { p_question: questionId, p_choice: choice })
     .single();
   if (error) throw toAppError(error);
@@ -195,7 +211,9 @@ export async function reviewAnswer(questionId: string, choice: number): Promise<
 export async function myStats(
   userId: string,
 ): Promise<Pick<Profile, 'light' | 'flame_days' | 'best_flame' | 'embers' | 'last_goal_date'>> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('profiles')
     .select('light, flame_days, best_flame, embers, last_goal_date')
     .eq('id', userId)

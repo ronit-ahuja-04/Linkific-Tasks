@@ -7,7 +7,9 @@ const COURSE_COLUMNS =
 
 /** Courses the current viewer can see (RLS decides: live ones for everyone, plus own drafts for staff). */
 export async function listVisibleCourses(): Promise<Course[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .select(COURSE_COLUMNS)
     .is('deleted_at', null)
@@ -17,7 +19,9 @@ export async function listVisibleCourses(): Promise<Course[]> {
 }
 
 export async function listOwnedCourses(ownerId: string): Promise<Course[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .select(COURSE_COLUMNS)
     .eq('owner_id', ownerId)
@@ -29,7 +33,9 @@ export async function listOwnedCourses(ownerId: string): Promise<Course[]> {
 
 /** One course with its units and lessons, in path order. */
 export async function getCourseMap(slug: string): Promise<CourseMap> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .select(
       `${COURSE_COLUMNS}, units(id, course_id, position, title, summary, lessons(id, unit_id, position, kind, title, summary, duration_seconds, xp, questions(concept)))`,
@@ -80,7 +86,7 @@ export async function searchCourses({
   topic = '',
   level = '',
 }: CourseSearch): Promise<Course[]> {
-  let query = supabase()
+  let query = (await supabase())
     .from('courses')
     .select(COURSE_COLUMNS)
     .eq('status', 'live')
@@ -102,7 +108,11 @@ export async function searchCourses({
 export async function withCoverUrls<T extends Course>(courses: T[]): Promise<T[]> {
   const paths = courses.map((c) => c.cover_path).filter((p): p is string => Boolean(p));
   if (paths.length === 0) return courses.map((c) => ({ ...c, cover_url: null }));
-  const { data } = await supabase().storage.from('course-media').createSignedUrls(paths, 3600);
+  const { data } = await (
+    await supabase()
+  ).storage
+    .from('course-media')
+    .createSignedUrls(paths, 3600);
   const urls = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
   return courses.map((c) => ({
     ...c,
@@ -151,7 +161,7 @@ export async function exploreCourses({
   startedIds = [],
 }: ExploreQuery): Promise<ExplorePage> {
   if (show === 'mine' && startedIds.length === 0) return { items: [], total: 0 };
-  let query = supabase()
+  let query = (await supabase())
     .from('courses')
     .select(COURSE_COLUMNS, { count: 'exact' })
     .eq('status', 'live')

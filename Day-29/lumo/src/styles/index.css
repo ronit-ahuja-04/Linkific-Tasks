@@ -1,11 +1,7 @@
 @import 'tailwindcss' source(none);
 /* Scan exactly the app's source (automatic detection broke after the folder move). */
 @source '../';
-@import '@fontsource/fredoka/500.css';
-@import '@fontsource/fredoka/600.css';
-@import '@fontsource/fredoka/700.css';
-@import '@fontsource-variable/nunito';
-@import '@fontsource-variable/jetbrains-mono';
+@import './fonts.css';
 
 /* Lumo design tokens (see the canvas "Look & feel" board). Every colour pair used for text passes WCAG AA. */
 @theme {

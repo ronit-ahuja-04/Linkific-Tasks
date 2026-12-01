@@ -294,6 +294,8 @@ export function ExplorePage() {
                     <img
                       src={course.cover_url}
                       alt=""
+                      width={1280}
+                      height={720}
                       loading="lazy"
                       decoding="async"
                       className="-mx-5 -mt-5 mb-1 aspect-video w-[calc(100%+2.5rem)] max-w-none bg-night object-cover"

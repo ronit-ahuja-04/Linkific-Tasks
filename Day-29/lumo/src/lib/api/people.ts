@@ -6,7 +6,7 @@ import { searchPattern } from './courses';
 
 /** Admin only (checked in the database), logged in the audit log, refuses to remove the last admin. */
 export async function setRole(userId: string, role: Role): Promise<void> {
-  const { error } = await supabase().rpc('set_user_role', { p_user: userId, p_role: role });
+  const { error } = await (await supabase()).rpc('set_user_role', { p_user: userId, p_role: role });
   if (error) throw toAppError(error);
 }
 
@@ -31,7 +31,7 @@ export async function peoplePage({
   sort?: PeopleSort;
   page?: number;
 }): Promise<Paged<Profile>> {
-  let query = supabase().from('profiles').select('*', { count: 'exact' });
+  let query = (await supabase()).from('profiles').select('*', { count: 'exact' });
   const pattern = searchPattern(q);
   if (pattern) query = query.or(`display_name.ilike.${pattern},handle.ilike.${pattern}`);
   if (role) query = query.eq('role', role);
