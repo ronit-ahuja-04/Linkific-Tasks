@@ -129,6 +129,8 @@ export function CoverPicker({
           <img
             src={shown}
             alt={`Cover of ${course.island_name}`}
+            width={1280}
+            height={720}
             className="h-full w-full animate-page object-cover"
           />
         ) : (

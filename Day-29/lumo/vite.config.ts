@@ -32,6 +32,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   preview: { headers: productionHeaders(mode) },
   build: {
+    // Never inline fonts into the CSS: a font is only downloaded when a page uses its characters, but an inlined one
+    // makes every page's render-blocking stylesheet bigger.
+    assetsInlineLimit: (file: string) => (/\.woff2?$/.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         // Libraries change far less often than app code: separate chunks stay cached between deploys.

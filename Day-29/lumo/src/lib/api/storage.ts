@@ -47,7 +47,7 @@ export async function uploadWithProgress(
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  const client = supabase();
+  const client = await supabase();
   const { data } = await client.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new AppError('auth', 'Please sign in again.');
@@ -97,12 +97,16 @@ export async function uploadWithProgress(
 
 /** A short-lived link to a private file (the media bucket is private, so drafts never leak). */
 export async function signedUrl(bucket: Bucket, path: string, seconds = 3600): Promise<string> {
-  const { data, error } = await supabase().storage.from(bucket).createSignedUrl(path, seconds);
+  const { data, error } = await (
+    await supabase()
+  ).storage
+    .from(bucket)
+    .createSignedUrl(path, seconds);
   if (error) throw toAppError(error);
   return data.signedUrl;
 }
 
 /** Best-effort cleanup of a replaced file; a leftover file is harmless, so failures are ignored. */
 export async function removeFile(bucket: Bucket, path: string): Promise<void> {
-  await supabase().storage.from(bucket).remove([path]);
+  await (await supabase()).storage.from(bucket).remove([path]);
 }

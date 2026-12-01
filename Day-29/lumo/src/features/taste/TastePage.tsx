@@ -28,14 +28,14 @@ async function loadTaste(slug: string): Promise<Taste> {
   const quizIds = first.lessons.filter((l) => l.kind !== 'video').map((l) => l.id);
   const [{ data: media }, { data: qs }] = await Promise.all([
     videoLesson
-      ? supabase()
+      ? (await supabase())
           .from('lessons')
           .select('video_path, captions_path')
           .eq('id', videoLesson.id)
           .single()
       : Promise.resolve({ data: null }),
     quizIds.length
-      ? supabase()
+      ? (await supabase())
           .from('questions')
           .select('id, prompt, code, options, concept, position')
           .in('lesson_id', quizIds)

@@ -1,5 +1,5 @@
 import { AppError, toAppError } from '../errors';
-import { supabase } from '../supabase';
+import { subscribe, supabase } from '../supabase';
 import { removeFile, uploadWithProgress } from './storage';
 import type {
   Course,
@@ -56,7 +56,9 @@ export interface QuestionInput {
 // Courses
 // ---------------------------------------------------------------------------------------------------------------
 export async function createCourse(ownerId: string, input: CourseInput): Promise<Course> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .insert({ ...input, owner_id: ownerId, status: 'draft' })
     .select(COURSE_COLUMNS)
@@ -67,7 +69,9 @@ export async function createCourse(ownerId: string, input: CourseInput): Promise
 
 /** The slug is fixed once a course exists (links and certificates point at it), so it isn't part of an update. */
 export async function updateCourse(id: string, input: Omit<CourseInput, 'slug'>): Promise<Course> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .update(input)
     .eq('id', id)
@@ -79,7 +83,9 @@ export async function updateCourse(id: string, input: Omit<CourseInput, 'slug'>)
 
 /** The database decides which moves are allowed (owners: draft <-> in review; admins: anything). */
 export async function setCourseStatus(id: string, status: CourseStatus): Promise<Course> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .update({ status })
     .eq('id', id)
@@ -90,13 +96,15 @@ export async function setCourseStatus(id: string, status: CourseStatus): Promise
 }
 
 export async function deleteCourse(id: string): Promise<void> {
-  const { error } = await supabase().rpc('delete_course', { p_course: id });
+  const { error } = await (await supabase()).rpc('delete_course', { p_course: id });
   if (error) throw toAppError(error);
 }
 
 /** One course with every unit and lesson (hidden lessons included, for the editor), in path order. */
 export async function getStudioCourse(id: string): Promise<StudioCourse> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .select(
       `${COURSE_COLUMNS}, units(id, course_id, position, title, summary, published, ai_drafted, lessons(${LESSON_COLUMNS}, questions(id, answer_keys(verified))))`,
@@ -135,33 +143,41 @@ export async function getStudioCourse(id: string): Promise<StudioCourse> {
 // Units and lessons (positions are filled in by the database)
 // ---------------------------------------------------------------------------------------------------------------
 export async function createUnit(courseId: string, title: string, summary = ''): Promise<void> {
-  const { error } = await supabase().from('units').insert({ course_id: courseId, title, summary });
+  const { error } = await (
+    await supabase()
+  )
+    .from('units')
+    .insert({ course_id: courseId, title, summary });
   if (error) throw toAppError(error);
 }
 
 export async function updateUnit(id: string, title: string): Promise<void> {
-  const { error } = await supabase().from('units').update({ title }).eq('id', id);
+  const { error } = await (await supabase()).from('units').update({ title }).eq('id', id);
   if (error) throw toAppError(error);
 }
 
 export async function deleteUnit(id: string): Promise<void> {
-  const { error } = await supabase().from('units').delete().eq('id', id);
+  const { error } = await (await supabase()).from('units').delete().eq('id', id);
   if (error) throw toAppError(error);
 }
 
 /** Make a drafted unit visible to learners. The database refuses while any question is unchecked. */
 export async function publishUnit(id: string): Promise<void> {
-  const { error } = await supabase().rpc('publish_unit', { p_unit: id });
+  const { error } = await (await supabase()).rpc('publish_unit', { p_unit: id });
   if (error) throw toAppError(error);
 }
 
 export async function reorderUnits(courseId: string, ids: string[]): Promise<void> {
-  const { error } = await supabase().rpc('reorder_units', { p_course: courseId, p_ids: ids });
+  const { error } = await (
+    await supabase()
+  ).rpc('reorder_units', { p_course: courseId, p_ids: ids });
   if (error) throw toAppError(error);
 }
 
 export async function createLesson(unitId: string, input: LessonInput): Promise<Lesson> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('lessons')
     .insert({ unit_id: unitId, ...input })
     .select(LESSON_COLUMNS)
@@ -179,13 +195,15 @@ export async function updateLesson(
     notes?: string;
   },
 ): Promise<void> {
-  const { error } = await supabase().from('lessons').update(input).eq('id', id);
+  const { error } = await (await supabase()).from('lessons').update(input).eq('id', id);
   if (error) throw toAppError(error);
 }
 
 /** Hide (soft-delete) or bring back a lesson. Used for live courses, where a hard delete would erase progress. */
 export async function setLessonHidden(id: string, hidden: boolean): Promise<void> {
-  const { error } = await supabase()
+  const { error } = await (
+    await supabase()
+  )
     .from('lessons')
     .update({ deleted_at: hidden ? new Date().toISOString() : null })
     .eq('id', id);
@@ -193,19 +211,21 @@ export async function setLessonHidden(id: string, hidden: boolean): Promise<void
 }
 
 export async function deleteLesson(id: string): Promise<void> {
-  const { error } = await supabase().from('lessons').delete().eq('id', id);
+  const { error } = await (await supabase()).from('lessons').delete().eq('id', id);
   if (error) throw toAppError(error);
 }
 
 export async function reorderLessons(unitId: string, ids: string[]): Promise<void> {
-  const { error } = await supabase().rpc('reorder_lessons', { p_unit: unitId, p_ids: ids });
+  const { error } = await (await supabase()).rpc('reorder_lessons', { p_unit: unitId, p_ids: ids });
   if (error) throw toAppError(error);
 }
 
 export async function getStudioLesson(
   id: string,
 ): Promise<StudioLesson & { course_id: string; questions: QuestionWithKey[] }> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('lessons')
     .select(
       `${LESSON_COLUMNS}, units(course_id), questions(id, lesson_id, position, prompt, code, options, concept, answer_keys(correct_index, explanation, mistakes, verified))`,
@@ -245,7 +265,9 @@ export async function saveQuestion(
   questionId: string | null,
   input: QuestionInput,
 ): Promise<string> {
-  const { data, error } = await supabase().rpc('save_question', {
+  const { data, error } = await (
+    await supabase()
+  ).rpc('save_question', {
     p_lesson: lessonId,
     p_question: questionId,
     p_prompt: input.prompt,
@@ -261,7 +283,7 @@ export async function saveQuestion(
 }
 
 export async function deleteQuestion(id: string): Promise<void> {
-  const { error } = await supabase().from('questions').delete().eq('id', id);
+  const { error } = await (await supabase()).from('questions').delete().eq('id', id);
   if (error) throw toAppError(error);
 }
 
@@ -272,7 +294,9 @@ const JOB_COLUMNS =
   'id, course_id, kind, status, progress, message, error, attempts, created_at, updated_at, input, result, run_after';
 
 export async function listJobs(courseId: string): Promise<GenerationJob[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('generation_jobs')
     .select(JOB_COLUMNS)
     .eq('course_id', courseId)
@@ -288,7 +312,9 @@ export async function queueJob(
   kind: JobKind,
   input: { topic: string; notes?: string } = { topic: '' },
 ): Promise<GenerationJob> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('generation_jobs')
     .insert({
       course_id: courseId,
@@ -313,7 +339,7 @@ export async function queueJob(
 }
 
 export async function cancelJob(id: string): Promise<void> {
-  const { error } = await supabase().rpc('cancel_job', { p_job: id });
+  const { error } = await (await supabase()).rpc('cancel_job', { p_job: id });
   if (error) throw toAppError(error);
 }
 
@@ -322,25 +348,26 @@ export async function cancelJob(id: string): Promise<void> {
  * Returns the unsubscribe function.
  */
 export function watchJobs(courseId: string, onChange: (job: GenerationJob) => void): () => void {
-  const client = supabase();
-  const channel = client
-    .channel(`jobs:${courseId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'generation_jobs',
-        filter: `course_id=eq.${courseId}`,
-      },
-      (payload) => {
-        if (payload.new && 'id' in payload.new) onChange(payload.new as GenerationJob);
-      },
-    )
-    .subscribe();
-  return () => {
-    void client.removeChannel(channel);
-  };
+  return subscribe((client) => {
+    const channel = client
+      .channel(`jobs:${courseId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'generation_jobs',
+          filter: `course_id=eq.${courseId}`,
+        },
+        (payload) => {
+          if (payload.new && 'id' in payload.new) onChange(payload.new as GenerationJob);
+        },
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  });
 }
 
 /**
@@ -355,7 +382,9 @@ export async function uploadCover(
 ): Promise<string> {
   const path = `${courseId}/cover/${crypto.randomUUID()}.webp`;
   await uploadWithProgress('course-media', path, file, onProgress);
-  const { error } = await supabase()
+  const { error } = await (
+    await supabase()
+  )
     .from('courses')
     .update({ cover_path: path })
     .eq('id', courseId);
@@ -368,7 +397,9 @@ export async function uploadCover(
 }
 
 export async function removeCover(courseId: string, path: string): Promise<void> {
-  const { error } = await supabase()
+  const { error } = await (
+    await supabase()
+  )
     .from('courses')
     .update({ cover_path: null })
     .eq('id', courseId);

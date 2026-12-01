@@ -212,6 +212,9 @@ export function MapPage() {
           <img
             src={ready.map.cover_url}
             alt=""
+            width={1280}
+            height={480}
+            fetchPriority="high"
             decoding="async"
             className="aspect-[16/6] w-full object-cover"
           />

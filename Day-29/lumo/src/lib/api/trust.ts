@@ -15,14 +15,14 @@ export interface VerifiedCertificate {
 }
 
 export async function claimCertificate(courseId: string): Promise<string> {
-  const { data, error } = await supabase().rpc('claim_certificate', { p_course: courseId });
+  const { data, error } = await (await supabase()).rpc('claim_certificate', { p_course: courseId });
   if (error) throw toAppError(error);
   return data as string;
 }
 
 /** Anyone (signed in or not) can check a code. Null when the code doesn't exist. */
 export async function verifyCertificate(code: string): Promise<VerifiedCertificate | null> {
-  const { data, error } = await supabase().rpc('verify_certificate', { p_code: code });
+  const { data, error } = await (await supabase()).rpc('verify_certificate', { p_code: code });
   if (error) throw toAppError(error);
   return ((data as VerifiedCertificate[])[0] ?? null) as VerifiedCertificate | null;
 }
@@ -34,7 +34,9 @@ export interface MyCertificate {
 }
 
 export async function myCertificates(): Promise<MyCertificate[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('certificates')
     .select('code, issued_at, course:courses(title, island_name, guardian)')
     .order('issued_at', { ascending: false });
@@ -44,7 +46,9 @@ export async function myCertificates(): Promise<MyCertificate[]> {
 
 /** Grade a first-unit question without an account; nothing is saved. */
 export async function tasteCheck(questionId: string, choice: number): Promise<Grade> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .rpc('taste_check', { p_question: questionId, p_choice: choice })
     .single();
   if (error) throw toAppError(error);
@@ -58,7 +62,9 @@ export async function reportContent(
   category: ReportCategory,
   note: string,
 ): Promise<void> {
-  const { error } = await supabase().rpc('report_content', {
+  const { error } = await (
+    await supabase()
+  ).rpc('report_content', {
     p_question: questionId,
     p_category: category,
     p_note: note,
@@ -81,7 +87,9 @@ export interface Flag {
 }
 
 export async function listFlags(): Promise<Flag[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('wisp_flags')
     .select(
       'id, category, learner_text, wisp_text, status, admin_note, created_at, reviewed_at, question_id, course:courses(id, title, island_name), reporter:profiles!wisp_flags_user_id_fkey(display_name, handle)',
@@ -97,7 +105,9 @@ export async function reviewFlag(
   status: Exclude<Flag['status'], 'open'>,
   note: string,
 ): Promise<void> {
-  const { error } = await supabase().rpc('review_flag', {
+  const { error } = await (
+    await supabase()
+  ).rpc('review_flag', {
     p_flag: id,
     p_status: status,
     p_note: note,
@@ -115,7 +125,9 @@ export interface ReviewItemCourse {
 }
 
 export async function coursesInReview(): Promise<ReviewItemCourse[]> {
-  const { data, error } = await supabase()
+  const { data, error } = await (
+    await supabase()
+  )
     .from('courses')
     .select(
       'id, title, island_name, guardian, updated_at, owner:profiles!courses_owner_id_fkey(display_name)',
@@ -146,7 +158,7 @@ export async function activityPage({
   action?: string;
   page?: number;
 }): Promise<Paged<AuditEntry>> {
-  let query = supabase()
+  let query = (await supabase())
     .from('audit_log')
     .select(
       'id, action, target, details, created_at, actor:profiles!audit_log_actor_id_fkey(display_name)',
