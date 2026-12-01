@@ -14,6 +14,7 @@ export interface VerifiedCertificate {
   lessons: number;
 }
 
+/** `claim_certificate()` checks every visible lesson is finished, then returns the public code. */
 export async function claimCertificate(courseId: string): Promise<string> {
   const { data, error } = await (await supabase()).rpc('claim_certificate', { p_course: courseId });
   if (error) throw toAppError(error);
@@ -33,6 +34,7 @@ export interface MyCertificate {
   course: { title: string; island_name: string; guardian: Course['guardian'] };
 }
 
+/** The signed-in learner's certificates, newest first. */
 export async function myCertificates(): Promise<MyCertificate[]> {
   const { data, error } = await (
     await supabase()
@@ -57,6 +59,7 @@ export async function tasteCheck(questionId: string, choice: number): Promise<Gr
 
 export type ReportCategory = 'integrity' | 'wellbeing' | 'abuse' | 'off_topic' | 'other';
 
+/** File a report through `report_content()`: a known category, at most 20 a day, saving what the learner saw. */
 export async function reportContent(
   questionId: string,
   category: ReportCategory,
@@ -86,6 +89,7 @@ export interface Flag {
   reporter: { display_name: string; handle: string } | null;
 }
 
+/** Reports for the admin console (admins see all; instructors see their own courses'). */
 export async function listFlags(): Promise<Flag[]> {
   const { data, error } = await (
     await supabase()
@@ -100,6 +104,7 @@ export async function listFlags(): Promise<Flag[]> {
   return data as unknown as Flag[];
 }
 
+/** Close a report with a note through `review_flag()` (admins only, audit-logged, notifies the reporter). */
 export async function reviewFlag(
   id: string,
   status: Exclude<Flag['status'], 'open'>,
@@ -124,6 +129,7 @@ export interface ReviewItemCourse {
   owner: { display_name: string } | null;
 }
 
+/** Islands waiting in the admin review queue. */
 export async function coursesInReview(): Promise<ReviewItemCourse[]> {
   const { data, error } = await (
     await supabase()

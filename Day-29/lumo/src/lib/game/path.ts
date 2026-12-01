@@ -10,6 +10,7 @@ export interface PathUnit {
   lessons: { id: string }[];
 }
 
+/** Each lesson's state on the path, given the finished lessons and the unit Wisp placed the learner in. */
 export function pathState(
   units: PathUnit[],
   completed: ReadonlySet<string>,

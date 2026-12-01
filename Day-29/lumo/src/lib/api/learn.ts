@@ -37,6 +37,7 @@ export interface PlayableLesson {
 
 const Q_COLUMNS = 'id, prompt, code, options, concept, position';
 
+/** A lesson with its questions (never their answer keys: learners can't read that table) and its place in the island, for the player. */
 export async function getPlayableLesson(id: string): Promise<PlayableLesson> {
   const { data, error } = await (
     await supabase()
@@ -127,6 +128,7 @@ async function nextLessonAfter(courseId: string, unitPosition: number, lessonPos
   return null;
 }
 
+/** Graded by `submit_answer()` on the server, which records the attempt and only then reveals the right option. */
 export async function submitAnswer(questionId: string, choice: number): Promise<Grade> {
   const { data, error } = await (
     await supabase()
@@ -137,6 +139,7 @@ export async function submitAnswer(questionId: string, choice: number): Promise<
   return data as Grade;
 }
 
+/** `complete_lesson()` refuses unless every question has a correct attempt; Light is awarded only the first time. */
 export async function completeLesson(lessonId: string): Promise<LessonCompletion> {
   const { data, error } = await (
     await supabase()
@@ -165,6 +168,7 @@ export async function myEnrollments(): Promise<Enrollment[]> {
   return data as Enrollment[];
 }
 
+/** Saves the setup chat (island, daily goal, Wisp's personality, starting unit) through `finish_onboarding()`. */
 export async function finishOnboarding(input: {
   courseId: string;
   goal: number;
@@ -189,6 +193,7 @@ export async function fogConcepts(courseId: string): Promise<Set<string>> {
   return new Set((data as { concept: string }[]).map((r) => r.concept));
 }
 
+/** Ideas whose review is due (the fog), up to 10, from `due_reviews()`. */
 export async function dueReviews(): Promise<ReviewItem[]> {
   const { data, error } = await (await supabase()).rpc('due_reviews', { p_limit: 10 });
   if (error) throw toAppError(error);
@@ -197,6 +202,7 @@ export async function dueReviews(): Promise<ReviewItem[]> {
   );
 }
 
+/** Graded and rescheduled (FSRS) by `review_answer()`; Light only for ideas that were really due. */
 export async function reviewAnswer(questionId: string, choice: number): Promise<ReviewGrade> {
   const { data, error } = await (
     await supabase()

@@ -95,6 +95,7 @@ export async function setCourseStatus(id: string, status: CourseStatus): Promise
   return data as Course;
 }
 
+/** Soft delete through `delete_course()`: audit-logged, and only admins can remove a live course. */
 export async function deleteCourse(id: string): Promise<void> {
   const { error } = await (await supabase()).rpc('delete_course', { p_course: id });
   if (error) throw toAppError(error);
@@ -167,6 +168,7 @@ export async function publishUnit(id: string): Promise<void> {
   if (error) throw toAppError(error);
 }
 
+/** One atomic call (`reorder_units()`): `ids` is the full new order. */
 export async function reorderUnits(courseId: string, ids: string[]): Promise<void> {
   const { error } = await (
     await supabase()
@@ -215,11 +217,13 @@ export async function deleteLesson(id: string): Promise<void> {
   if (error) throw toAppError(error);
 }
 
+/** One atomic call (`reorder_lessons()`): `ids` is the full new order. */
 export async function reorderLessons(unitId: string, ids: string[]): Promise<void> {
   const { error } = await (await supabase()).rpc('reorder_lessons', { p_unit: unitId, p_ids: ids });
   if (error) throw toAppError(error);
 }
 
+/** A lesson for its editors, with every question's answer key (readable only by the course's editors). */
 export async function getStudioLesson(
   id: string,
 ): Promise<StudioLesson & { course_id: string; questions: QuestionWithKey[] }> {
@@ -293,6 +297,7 @@ export async function deleteQuestion(id: string): Promise<void> {
 const JOB_COLUMNS =
   'id, course_id, kind, status, progress, message, error, attempts, created_at, updated_at, input, result, run_after';
 
+/** Ask Wisp jobs for a course, newest first. */
 export async function listJobs(courseId: string): Promise<GenerationJob[]> {
   const { data, error } = await (
     await supabase()
@@ -306,6 +311,7 @@ export async function listJobs(courseId: string): Promise<GenerationJob[]> {
   return data as GenerationJob[];
 }
 
+/** Queue an Ask Wisp draft. The worker picks it up; a unique index allows one active job of a kind per course. */
 export async function queueJob(
   courseId: string,
   requestedBy: string,
@@ -338,6 +344,7 @@ export async function queueJob(
   return data as GenerationJob;
 }
 
+/** Cancel a queued or running draft through `cancel_job()` (editors only). */
 export async function cancelJob(id: string): Promise<void> {
   const { error } = await (await supabase()).rpc('cancel_job', { p_job: id });
   if (error) throw toAppError(error);
@@ -396,6 +403,7 @@ export async function uploadCover(
   return path;
 }
 
+/** Clear the course's cover, then delete the file (best effort). */
 export async function removeCover(courseId: string, path: string): Promise<void> {
   const { error } = await (
     await supabase()
