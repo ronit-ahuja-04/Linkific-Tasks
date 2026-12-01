@@ -18,7 +18,8 @@
     "db:test": "supabase test db",
     "env:local": "node scripts/write-env.mjs",
     "worker": "node --experimental-websocket --no-warnings scripts/ai-worker.mjs",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=chrome --project=safari --project=android --project=iphone",
+    "e2e:firefox": "playwright test --project=firefox",
     "e2e:report": "playwright show-report",
     "lighthouse": "node scripts/lighthouse.mjs",
     "bundle": "node scripts/bundle-report.mjs"
