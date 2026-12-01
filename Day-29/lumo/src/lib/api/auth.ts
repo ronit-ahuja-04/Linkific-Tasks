@@ -23,6 +23,7 @@ async function loadProfile(userId: string): Promise<Profile> {
   return data as Profile;
 }
 
+/** The signed-in person's profile, or null when nobody is signed in (used once at start-up). */
 export async function currentProfile(): Promise<Profile | null> {
   const { data, error } = await (await supabase()).auth.getSession();
   if (error) throw toAppError(error);
@@ -69,6 +70,7 @@ export async function signOut(): Promise<void> {
   if (error) throw toAppError(error);
 }
 
+/** Calls `listener` on every sign-in, sign-out and token refresh, in this tab or another. Returns the unsubscribe. */
 export function onAuthChange(listener: (session: Session | null) => void): () => void {
   return subscribe((client) => {
     const { data } = client.auth.onAuthStateChange((_event, session) => listener(session));

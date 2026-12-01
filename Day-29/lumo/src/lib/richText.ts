@@ -8,6 +8,7 @@ export type Block =
   | { type: 'ul' | 'ol'; items: string[] }
   | { type: 'p'; lines: string[] };
 
+/** Split notes into headings (`### `), bulleted and numbered lists, and paragraphs (blank lines separate them). */
 export function parseBlocks(source: string): Block[] {
   const blocks: Block[] = [];
   for (const line of source.replace(/\r\n?/g, '\n').split('\n')) {

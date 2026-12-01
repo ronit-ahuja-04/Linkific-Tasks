@@ -7,6 +7,7 @@ export function levelForLight(light: number): number {
   return level;
 }
 
+/** Total Light needed to reach a level (level 1 needs none, level 2 needs 100, level 3 needs 300). */
 export function lightForLevel(level: number): number {
   return (100 * level * (level - 1)) / 2;
 }
