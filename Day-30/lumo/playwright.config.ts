@@ -27,14 +27,14 @@ export default defineConfig({
       name: 'chrome',
       use: { channel: 'chrome', viewport: { width: 1280, height: 800 } },
     },
-    { name: 'firefox', testMatch: /browsers\.spec/, use: devices['Desktop Firefox'] },
-    { name: 'safari', testMatch: /browsers\.spec/, use: devices['Desktop Safari'] },
+    { name: 'firefox', testMatch: /(browsers|production)\.spec/, use: devices['Desktop Firefox'] },
+    { name: 'safari', testMatch: /(browsers|production)\.spec/, use: devices['Desktop Safari'] },
     {
       name: 'android',
-      testMatch: /browsers\.spec/,
+      testMatch: /(browsers|production)\.spec/,
       use: { ...devices['Pixel 7'], channel: 'chrome' },
     },
-    { name: 'iphone', testMatch: /browsers\.spec/, use: devices['iPhone 14'] },
+    { name: 'iphone', testMatch: /(browsers|production)\.spec/, use: devices['iPhone 14'] },
   ],
   webServer: process.env.LUMO_E2E_URL
     ? undefined

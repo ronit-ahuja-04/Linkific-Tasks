@@ -20,6 +20,7 @@
     "worker": "node --experimental-websocket --no-warnings scripts/ai-worker.mjs",
     "e2e": "playwright test --project=chrome --project=safari --project=android --project=iphone",
     "e2e:firefox": "playwright test --project=firefox",
+    "e2e:prod": "LUMO_E2E_URL=https://lumo-alpha-seven.vercel.app playwright test e2e/production.spec.ts --project=chrome --project=safari --project=android --project=iphone",
     "e2e:report": "playwright show-report",
     "lighthouse": "node scripts/lighthouse.mjs",
     "bundle": "node scripts/bundle-report.mjs"
